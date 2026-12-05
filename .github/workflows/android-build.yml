@@ -4,38 +4,47 @@ name: NovaGram APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Build NovaGram
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout NovaGram
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Install Android components
+      - name: Install Android SDK components
         run: |
-          sdkmanager "platforms;android-37"
-          sdkmanager "build-tools;36.0.0"
-          sdkmanager "ndk;29.0.14206865"
-          sdkmanager "cmake;4.0.0"
+          yes | sdkmanager --licenses
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.0.0"
 
-      - name: Create build configuration
+      - name: Configure Telegram API
         env:
           APP_ID: ${{ secrets.TG_APP_ID }}
           APP_HASH: ${{ secrets.TG_APP_HASH }}
@@ -52,26 +61,34 @@ jobs:
           SIGNING_KEY_STORE_PASSWORD = novagram-temp
           EOF
 
+      - name: Generate temporary signing key
+        run: |
           mkdir -p TMessagesProj/config
 
           keytool -genkeypair -v \
             -keystore TMessagesProj/config/exteraGram.jks \
             -alias novagram \
-            -keyalg RSA -keysize 2048 \
+            -keyalg RSA \
+            -keysize 2048 \
             -validity 10000 \
             -storepass novagram-temp \
             -keypass novagram-temp \
             -dname "CN=NovaGram"
 
-      - name: Build APK
+      - name: Build NovaGram Full ARM64
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj:assembleLiteArm64Debug \
-            --no-daemon --stacktrace
 
-      - name: Upload APK
+          ./gradlew \
+            :TMessagesProj:assembleFullArm64Debug \
+            --no-daemon \
+            --stacktrace
+
+      - name: Upload NovaGram APK
         uses: actions/upload-artifact@v4
         with:
           name: NovaGram-APK
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
+          retention-days: 7
+          
