@@ -24,14 +24,14 @@
     <application
         android:icon="@mipmap/ic_launcher_beta"
         android:roundIcon="@mipmap/ic_launcher_beta"
-        android:label="@string/exteraAppName"
+        android:label="@string/AppName"
         android:theme="@style/Theme.TMessages.Start"
         android:name=".ApplicationLoader"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:supportsRtl="false"
         android:requestLegacyExternalStorage="true"
-        tools:replace="android:supportsRtl">
+        tools:replace="android:supportsRtl,android:label">
 
         <service
             android:name="org.telegram.messenger.GcmPushListenerService" android:exported="false">
