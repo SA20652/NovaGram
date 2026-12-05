@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build NovaGram
+    name: Build NovaGram ARM64
     runs-on: ubuntu-latest
 
     steps:
@@ -21,13 +21,13 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Python 3.11
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -35,16 +35,16 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK components
+      - name: Install Android SDK and NDK
         run: |
           yes | sdkmanager --licenses
           sdkmanager \
+            "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
-            "ndk;29.0.14206865" \
-            "cmake;4.0.0"
+            "ndk;29.0.14206865"
 
-      - name: Configure Telegram API
+      - name: Configure API keys
         env:
           APP_ID: ${{ secrets.TG_APP_ID }}
           APP_HASH: ${{ secrets.TG_APP_HASH }}
@@ -61,7 +61,7 @@ jobs:
           SIGNING_KEY_STORE_PASSWORD = novagram-temp
           EOF
 
-      - name: Generate temporary signing key
+      - name: Generate signing key
         run: |
           mkdir -p TMessagesProj/config
 
@@ -75,7 +75,7 @@ jobs:
             -keypass novagram-temp \
             -dname "CN=NovaGram"
 
-      - name: Build NovaGram Full ARM64
+      - name: Build NovaGram
         run: |
           chmod +x gradlew
 
@@ -84,7 +84,7 @@ jobs:
             --no-daemon \
             --stacktrace
 
-      - name: Upload NovaGram APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NovaGram-APK
