@@ -20,7 +20,8 @@ const val SHOW = 0
 const val HIDE = 1
 const val FLOATING = 2
 
-private var mode = SHOW
+// NovaGram starts with the floating, glass-style iOS-inspired tab bar.
+private var mode = FLOATING
 
 fun getMode(): Int = mode.coerceIn(SHOW, FLOATING).also { mode = it }
 fun setMode(value: Int) { mode = value; getMode() }
