@@ -1,1 +1,77 @@
 
+name: NovaGram APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android components
+        run: |
+          sdkmanager "platforms;android-37"
+          sdkmanager "build-tools;36.0.0"
+          sdkmanager "ndk;29.0.14206865"
+          sdkmanager "cmake;4.0.0"
+
+      - name: Create build configuration
+        env:
+          APP_ID: ${{ secrets.TG_APP_ID }}
+          APP_HASH: ${{ secrets.TG_APP_HASH }}
+        run: |
+          test -n "$APP_ID"
+          test -n "$APP_HASH"
+
+          cat > API_KEYS <<EOF
+          APP_ID = $APP_ID
+          APP_HASH = "$APP_HASH"
+          MAPS_V2_API = ""
+          SIGNING_KEY_PASSWORD = novagram-temp
+          SIGNING_KEY_ALIAS = novagram
+          SIGNING_KEY_STORE_PASSWORD = novagram-temp
+          EOF
+
+          mkdir -p TMessagesProj/config
+
+          keytool -genkeypair -v \
+            -keystore TMessagesProj/config/exteraGram.jks \
+            -alias novagram \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass novagram-temp \
+            -keypass novagram-temp \
+            -dname "CN=NovaGram"
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:assembleLiteArm64Debug \
+            --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaGram-APK
+          path: TMessagesProj/build/outputs/apk/**/*.apk
+          if-no-files-found: error
