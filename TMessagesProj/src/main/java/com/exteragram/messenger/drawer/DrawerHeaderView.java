@@ -57,18 +57,18 @@ import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.DialogsActivity;
 
 public class DrawerHeaderView extends FrameLayout {
-    private static final int AVATAR_SIZE_DP = 72;
-    private static final int HEADER_PADDING_DP = 16;
+    private static final int AVATAR_SIZE_DP = 80;
+    private static final int HEADER_PADDING_DP = 18;
     private static final int THEME_TOGGLE_SIZE_DP = 36;
     private static final int THEME_TOGGLE_ICON_SIZE_DP = 24;
     private static final float THEME_TOGGLE_RADIUS_DP = THEME_TOGGLE_SIZE_DP / 2f;
     private static final float THEME_TOGGLE_BACKGROUND_ALPHA = 0.075f;
-    private static final int INFO_AREA_HEIGHT_DP = 50;
+    private static final int INFO_AREA_HEIGHT_DP = 54;
     private static final int INFO_AREA_TOP_MARGIN_DP = HEADER_PADDING_DP + AVATAR_SIZE_DP + 12;
     private static final int INFO_CONTENT_END_MARGIN_DP = HEADER_PADDING_DP + THEME_TOGGLE_SIZE_DP + 12;
     private static final int NAME_HEIGHT_DP = 24;
-    private static final int NAME_TEXT_SIZE_DP = 15;
-    private static final int SUBTITLE_TEXT_SIZE_DP = 12;
+    private static final int NAME_TEXT_SIZE_DP = 17;
+    private static final int SUBTITLE_TEXT_SIZE_DP = 13;
     private static final int SUBTITLE_TOP_MARGIN_DP = NAME_HEIGHT_DP + 2;
     private static final int CHEVRON_SIZE_DP = 24;
     private static final int CHEVRON_END_MARGIN_DP = HEADER_PADDING_DP + 6;
