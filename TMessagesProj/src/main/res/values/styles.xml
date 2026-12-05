@@ -14,6 +14,11 @@
     </style>
 
     <style name="Theme.TMessages" parent="Theme.AppCompat.Light">
+        <!-- NovaGram iOS-inspired system chrome -->
+        <item name="android:statusBarColor">#F2F2F7</item>
+        <item name="android:navigationBarColor">#F2F2F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBarOverlay">false</item>
