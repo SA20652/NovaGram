@@ -362,6 +362,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private FragmentFloatingButton floatingButton;
     private VerticalPositionAutoAnimator floatingAutoAnimator;
     private int progressRequestId;
+    private Runnable phoneRequestTimeout;
     private boolean[] doneButtonVisible = new boolean[] {true, false};
 
     private AlertDialog cancelDeleteProgressDialog;
@@ -3153,6 +3154,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 nextPressed = false;
+                AndroidUtilities.cancelRunOnUIThread(phoneRequestTimeout);
+                phoneRequestTimeout = null;
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
                         final TLRPC.auth_Authorization auth = ((TLRPC.TL_auth_sentCodeSuccess) response).authorization;
@@ -3217,6 +3220,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 }
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             needShowProgress(reqId);
+            phoneRequestTimeout = () -> {
+                if (nextPressed && currentViewNum == VIEW_PHONE_INPUT) {
+                    nextPressed = false;
+                    ConnectionsManager.getInstance(currentAccount).cancelRequest(reqId, true);
+                    needHideProgress(false);
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                }
+                phoneRequestTimeout = null;
+            };
+            AndroidUtilities.runOnUIThread(phoneRequestTimeout, 45000);
         }
 
         private boolean numberFilled;
