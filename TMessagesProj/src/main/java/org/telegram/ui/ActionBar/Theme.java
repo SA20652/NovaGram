@@ -4410,7 +4410,7 @@ public class Theme {
             throw new RuntimeException(e);
         }
         if (applyingTheme == null) {
-            applyingTheme = defaultTheme;
+            applyingTheme = currentNightTheme;
         } else {
             currentDayTheme = applyingTheme;
         }
