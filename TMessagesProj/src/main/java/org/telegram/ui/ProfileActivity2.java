@@ -1005,9 +1005,9 @@ public class ProfileActivity2 extends BaseFragment implements
             final float cx = getWidth() / 2.0f;
 
             final float avatarCx =     lerp3(dpf2(85), cx, cx, relativeTop);
-            final float avatarCy =     lerp3(dpf2(28), dpf2(59), expandedHeight / 2.0f, relativeTop);
-            final float avatarW =      lerp3(dpf2(42), dpf2(90), getWidth(), relativeTop);
-            final float avatarH =      lerp3(dpf2(42), dpf2(90), expandedHeight, relativeTop);
+            final float avatarCy =     lerp3(dpf2(28), dpf2(59), dpf2(124), relativeTop);
+            final float avatarW =      lerp3(dpf2(42), dpf2(90), dpf2(104), relativeTop);
+            final float avatarH =      lerp3(dpf2(42), dpf2(90), dpf2(104), relativeTop);
             final float avatarRadius = lerp3(avatarW / 2.0f, avatarW / 2.0f, 0, relativeTop);
 
             avatarRect.set(
