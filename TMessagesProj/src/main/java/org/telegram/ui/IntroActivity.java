@@ -290,6 +290,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         viewPager = new ViewPager(context);
         viewPager.setAdapter(new IntroAdapter());
+        viewPager.setPageTransformer(false, (page, position) -> {
+            float distance = Math.min(1f, Math.abs(position));
+            page.setAlpha(1f - distance * 0.28f);
+            page.setScaleY(1f - distance * 0.035f);
+            page.setTranslationX(-position * dp(12));
+        });
         viewPager.setPageMargin(0);
         viewPager.setOffscreenPageLimit(1);
         frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -427,6 +433,20 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         if (BuildVars.DEBUG_VERSION) {
             ProfileColorDebugActivity.addEntry(this, frameContainerView, themeFrameLayout);
         }
+        frameLayout2.setAlpha(0f);
+        frameLayout2.setScaleX(0.94f);
+        frameLayout2.setScaleY(0.94f);
+        viewPager.setAlpha(0f);
+        bottomPages.setAlpha(0f);
+        startMessagingButton.setAlpha(0f);
+        themeFrameLayout.setAlpha(0f);
+        frameContainerView.post(() -> {
+            frameLayout2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(620).setStartDelay(80).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            viewPager.animate().alpha(1f).setDuration(520).setStartDelay(180).start();
+            bottomPages.animate().alpha(1f).setDuration(460).setStartDelay(260).start();
+            startMessagingButton.animate().alpha(1f).translationY(0).setDuration(520).setStartDelay(340).setInterpolator(new android.view.animation.OvershootInterpolator(0.85f)).start();
+            themeFrameLayout.animate().alpha(1f).setDuration(420).setStartDelay(220).start();
+        });
 
         fragmentView = scrollView;
 
