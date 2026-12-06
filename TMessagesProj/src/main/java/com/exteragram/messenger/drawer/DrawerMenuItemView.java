@@ -39,11 +39,11 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
 public class DrawerMenuItemView extends FrameLayout {
-    private static final int ITEM_HEIGHT_DP = 54;
-    private static final int SELECTOR_RADIUS_DP = 16;
-    private static final int ICON_SIZE_DP = 24;
+    private static final int ITEM_HEIGHT_DP = 56;
+    private static final int SELECTOR_RADIUS_DP = 18;
+    private static final int ICON_SIZE_DP = 25;
     private static final int ICON_START_MARGIN_DP = 20;
-    private static final int ICON_TO_TEXT_SPACING_DP = 22;
+    private static final int ICON_TO_TEXT_SPACING_DP = 20;
     private static final int TEXT_START_MARGIN_DP = ICON_START_MARGIN_DP + ICON_SIZE_DP + ICON_TO_TEXT_SPACING_DP;
     private static final int TEXT_END_MARGIN_DP = 16;
     private static final int TEXT_SIZE_DP = 16;
