@@ -39,11 +39,11 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
 public class DrawerMenuItemView extends FrameLayout {
-    private static final int ITEM_HEIGHT_DP = 56;
-    private static final int SELECTOR_RADIUS_DP = 18;
-    private static final int ICON_SIZE_DP = 25;
+    private static final int ITEM_HEIGHT_DP = 60;
+    private static final int SELECTOR_RADIUS_DP = 20;
+    private static final int ICON_SIZE_DP = 26;
     private static final int ICON_START_MARGIN_DP = 20;
-    private static final int ICON_TO_TEXT_SPACING_DP = 20;
+    private static final int ICON_TO_TEXT_SPACING_DP = 18;
     private static final int TEXT_START_MARGIN_DP = ICON_START_MARGIN_DP + ICON_SIZE_DP + ICON_TO_TEXT_SPACING_DP;
     private static final int TEXT_END_MARGIN_DP = 16;
     private static final int TEXT_SIZE_DP = 16;
@@ -71,7 +71,7 @@ public class DrawerMenuItemView extends FrameLayout {
 
         textView = new TextView(context);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TEXT_SIZE_DP);
-        textView.setTypeface(AndroidUtilities.bold());
+        textView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         textView.setTextColor(Theme.getColor(COLOR_KEY_TEXT));
         textView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         textView.setSingleLine(true);
