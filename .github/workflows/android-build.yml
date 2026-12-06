@@ -42,9 +42,19 @@ jobs:
           sdkmanager \
             "platform-tools" \
             "platforms;android-36" \
+            "platforms;android-37.0" \
             "build-tools;36.0.0" \
-            "ndk;29.0.14206865" \
-            "cmake;4.0.0"
+            "ndk;29.0.14206865"
+
+          # AGP requires CMake 4.0.0 or newer; select the newest published SDK package.
+          CMAKE_VERSION="$(sdkmanager --list | grep -oE 'cmake;[0-9]+(\\.[0-9]+)+' | sed 's/^cmake;//' | sort -Vu | tail -n 1)"
+          test -n "$CMAKE_VERSION"
+          echo "Installing CMake $CMAKE_VERSION"
+          sdkmanager "cmake;$CMAKE_VERSION"
+
+          # The SDK repository publishes API 37 under android-37.0, while AGP
+          # resolves compileSdkVersion 37 through the android-37 directory.
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
 
       - name: Configure API keys
         env:
