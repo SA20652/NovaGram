@@ -1,3 +1,4 @@
+# Trigger a fresh Android build on the feature branch.
 name: KuroGram Android APK
 
 on:
@@ -65,11 +66,11 @@ jobs:
           test -n "$SIGNING_KEY_ALIAS" || { echo "::error::Missing SIGNING_KEY_ALIAS secret."; exit 1; }
           test -n "$SIGNING_KEY_PASSWORD" || { echo "::error::Missing SIGNING_KEY_PASSWORD secret."; exit 1; }
           {
-            printf 'APP_ID = %s\n' "$APP_ID"
-            printf 'APP_HASH = "%s"\n' "$APP_HASH"
-            printf '\nSIGNING_KEY_STORE_PASSWORD = %s\n' "$SIGNING_KEY_STORE_PASSWORD"
-            printf 'SIGNING_KEY_ALIAS = %s\n' "$SIGNING_KEY_ALIAS"
-            printf 'SIGNING_KEY_PASSWORD = %s\n' "$SIGNING_KEY_PASSWORD"
+            printf 'APP_ID = %s\\n' "$APP_ID"
+            printf 'APP_HASH = "%s"\\n' "$APP_HASH"
+            printf '\\nSIGNING_KEY_STORE_PASSWORD = %s\\n' "$SIGNING_KEY_STORE_PASSWORD"
+            printf 'SIGNING_KEY_ALIAS = %s\\n' "$SIGNING_KEY_ALIAS"
+            printf 'SIGNING_KEY_PASSWORD = %s\\n' "$SIGNING_KEY_PASSWORD"
           } > API_KEYS
           mkdir -p TMessagesProj/config
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/KuroGram.jks
