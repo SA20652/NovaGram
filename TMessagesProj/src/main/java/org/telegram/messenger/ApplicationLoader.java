@@ -497,13 +497,10 @@ public class ApplicationLoader extends Application implements Provider {
     private static FirebaseCrashlytics firebaseCrashlytics;
 
     private void initFirebase() {
-        AndroidUtilities.runOnUIThread(() -> {
-            firebaseAnalytics = FirebaseAnalytics.getInstance(this);
-            firebaseCrashlytics = FirebaseCrashlytics.getInstance();
-            firebaseCrashlytics.setCustomKey("app_flavor", BuildVars.IS_LITE_VERSION ? "lite" : "full");
-            firebaseAnalytics.setAnalyticsCollectionEnabled(ExteraConfig.getUseGoogleAnalytics());
-            firebaseCrashlytics.setCrashlyticsCollectionEnabled(ExteraConfig.getUseGoogleCrashlytics());
-        });
+        // NovaGram does not have Firebase configuration for its application ID.
+        // Keep Firebase optional so missing google-services.json cannot crash startup.
+        firebaseAnalytics = null;
+        firebaseCrashlytics = null;
     }
 
     public static FirebaseAnalytics getFirebaseAnalytics() {
