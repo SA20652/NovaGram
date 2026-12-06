@@ -40,6 +40,7 @@ import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -110,6 +111,15 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private TextView startMessagingButton;
     private FrameLayout frameLayout2;
     private FrameLayout frameContainerView;
+    private FrameLayout themeFrameLayout;
+    private TextView physicsLockView;
+    private View logoView;
+    private boolean logoPhysicsEnabled;
+    private boolean logoDragging;
+    private float logoVelocityX, logoVelocityY;
+    private float logoTouchOffsetX, logoTouchOffsetY;
+    private long logoLastFrameTime;
+    private final Runnable logoPhysicsRunnable = this::stepLogoPhysics;
 
     private RLottieDrawable darkThemeDrawable;
 
@@ -162,7 +172,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         scrollView.setFillViewport(true);
 
         RLottieImageView themeIconView = new RLottieImageView(context);
-        FrameLayout themeFrameLayout = new FrameLayout(context);
+        themeFrameLayout = new FrameLayout(context);
         themeFrameLayout.addView(themeIconView, LayoutHelper.createFrame(28, 28, Gravity.CENTER));
 
         int themeMargin = 4;
@@ -244,7 +254,41 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
         TextureView textureView = new TextureView(context);
+        logoView = textureView;
+        frameLayout2.setClipChildren(false);
+        frameLayout2.setClipToPadding(false);
+        frameContainerView.setClipChildren(false);
+        frameContainerView.setClipToPadding(false);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        textureView.setOnTouchListener((view, event) -> {
+            if (!logoPhysicsEnabled) {
+                return false;
+            }
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    logoDragging = true;
+                    logoVelocityX = logoVelocityY = 0;
+                    logoTouchOffsetX = event.getRawX() - view.getX() - frameLayout2.getX();
+                    logoTouchOffsetY = event.getRawY() - view.getY() - frameLayout2.getY();
+                    AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (logoDragging) {
+                        float x = event.getRawX() - logoTouchOffsetX - frameLayout2.getX();
+                        float y = event.getRawY() - logoTouchOffsetY - frameLayout2.getY();
+                        view.setX(Math.max(0, Math.min(frameContainerView.getWidth() - view.getWidth(), x)));
+                        view.setY(Math.max(0, Math.min(frameContainerView.getHeight() - view.getHeight(), y)));
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    logoDragging = false;
+                    logoLastFrameTime = System.currentTimeMillis();
+                    AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
+                    return true;
+            }
+            return true;
+        });
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -430,9 +474,31 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         themeFrameLayout.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
         themeFrameLayout.setElevation(dp(4));
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
-        if (BuildVars.DEBUG_VERSION) {
-            ProfileColorDebugActivity.addEntry(this, frameContainerView, themeFrameLayout);
-        }
+
+        physicsLockView = new TextView(context);
+        physicsLockView.setText("🔒");
+        physicsLockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        physicsLockView.setGravity(Gravity.CENTER);
+        physicsLockView.setContentDescription("Включить физику логотипа");
+        physicsLockView.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
+        physicsLockView.setElevation(dp(4));
+        frameContainerView.addView(physicsLockView, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, themeMargin + 8, 76, 0));
+        physicsLockView.setOnClickListener(v -> {
+            logoPhysicsEnabled = !logoPhysicsEnabled;
+            physicsLockView.setText(logoPhysicsEnabled ? "🔓" : "🔒");
+            physicsLockView.setContentDescription(logoPhysicsEnabled ? "Выключить физику логотипа" : "Включить физику логотипа");
+            if (logoPhysicsEnabled) {
+                logoVelocityX = 0;
+                logoVelocityY = 0;
+                logoLastFrameTime = System.currentTimeMillis();
+                AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
+            } else {
+                AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
+                logoDragging = false;
+                logoView.setTranslationX(0);
+                logoView.setTranslationY(0);
+            }
+        });
         frameLayout2.setAlpha(0f);
         frameLayout2.setScaleX(0.94f);
         frameLayout2.setScaleY(0.94f);
@@ -495,9 +561,67 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         super.onFragmentDestroy();
         destroyed = true;
         AndroidUtilities.cancelRunOnUIThread(reloadGlTexturesRunnable);
+        AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.suggestedLangpack);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", 0).apply();
+    }
+
+    private void stepLogoPhysics() {
+        if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || startMessagingButton == null || themeFrameLayout == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        float dt = Math.min(2f, Math.max(0.5f, (now - logoLastFrameTime) / 16f));
+        logoLastFrameTime = now;
+
+        float x = frameLayout2.getX() + logoView.getX();
+        float y = frameLayout2.getY() + logoView.getY();
+        float oldY = y;
+        logoVelocityY += dp(0.72f) * dt;
+        x += logoVelocityX * dt;
+        y += logoVelocityY * dt;
+
+        float maxX = Math.max(0, frameContainerView.getWidth() - logoView.getWidth());
+        float maxY = Math.max(0, frameContainerView.getHeight() - logoView.getHeight());
+        if (x < 0 || x > maxX) {
+            x = Math.max(0, Math.min(maxX, x));
+            logoVelocityX = -logoVelocityX * 0.72f;
+        }
+        if (y > maxY) {
+            y = maxY;
+            logoVelocityY = -Math.abs(logoVelocityY) * 0.62f;
+        }
+        if (y < 0) {
+            y = 0;
+            logoVelocityY = Math.abs(logoVelocityY) * 0.6f;
+        }
+
+        android.graphics.RectF logoBounds = new android.graphics.RectF(x, y, x + logoView.getWidth(), y + logoView.getHeight());
+        View[] obstacles = new View[]{startMessagingButton, themeFrameLayout};
+        for (View obstacle : obstacles) {
+            if (obstacle.getVisibility() != View.VISIBLE || obstacle.getWidth() == 0 || obstacle.getHeight() == 0) continue;
+            android.graphics.RectF obstacleBounds = new android.graphics.RectF(obstacle.getX(), obstacle.getY(), obstacle.getX() + obstacle.getWidth(), obstacle.getY() + obstacle.getHeight());
+            if (android.graphics.RectF.intersects(logoBounds, obstacleBounds)) {
+                if (oldY + logoView.getHeight() <= obstacleBounds.top + dp(18) && logoVelocityY > 0) {
+                    y = obstacleBounds.top - logoView.getHeight();
+                    logoVelocityY = -Math.abs(logoVelocityY) * 0.68f;
+                } else if (oldY >= obstacleBounds.bottom - dp(18) && logoVelocityY < 0) {
+                    y = obstacleBounds.bottom;
+                    logoVelocityY = Math.abs(logoVelocityY) * 0.68f;
+                } else {
+                    logoVelocityX = -logoVelocityX * 0.68f;
+                    x = logoVelocityX > 0 ? obstacleBounds.right : obstacleBounds.left - logoView.getWidth();
+                }
+                logoBounds.set(x, y, x + logoView.getWidth(), y + logoView.getHeight());
+            }
+        }
+
+        logoVelocityX *= 0.995f;
+        logoVelocityY *= 0.995f;
+        logoView.setX(x - frameLayout2.getX());
+        logoView.setY(y - frameLayout2.getY());
+        AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
     }
 
     private void checkContinueText() {
