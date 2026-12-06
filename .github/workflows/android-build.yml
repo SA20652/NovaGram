@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - 'redesign/**'
 
 permissions:
   contents: read
@@ -40,9 +41,11 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager \
             "platform-tools" \
+            "platforms;android-37" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
-            "ndk;29.0.14206865"
+            "ndk;29.0.14206865" \
+            "cmake;4.0.0"
 
       - name: Configure API keys
         env:
