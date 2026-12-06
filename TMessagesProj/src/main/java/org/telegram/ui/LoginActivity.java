@@ -3151,6 +3151,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 nextPressed = false;
+                if (error == null && response == null) {
+                    FileLog.e("KuroGram login: sendCode returned an empty response");
+                    needHideProgress(false);
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                    return;
+                }
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
                         final TLRPC.auth_Authorization auth = ((TLRPC.TL_auth_sentCodeSuccess) response).authorization;
@@ -3219,6 +3225,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 }
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             needShowProgress(reqId);
+            // A stalled transport must never leave the phone-entry screen spinning forever.
+            AndroidUtilities.runOnUIThread(() -> {
+                if (progressRequestId == reqId) {
+                    FileLog.e("KuroGram login: sendCode timed out");
+                    nextPressed = false;
+                    needHideProgress(true);
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                }
+            }, 30000);
         }
 
         private boolean numberFilled;
