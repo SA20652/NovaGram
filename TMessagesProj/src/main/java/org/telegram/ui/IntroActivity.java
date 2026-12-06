@@ -55,7 +55,6 @@ import androidx.core.graphics.ColorUtils;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
-import com.exteragram.messenger.profilecolor.debug.ProfileColorDebugActivity;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -146,7 +145,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", System.currentTimeMillis()).apply();
 
         titles = new CharSequence[]{
-                LocaleController.getString(R.string.AppName),
+                "KuroGram",
                 LocaleController.getString(R.string.Page2Title),
                 LocaleController.getString(R.string.Page3Title),
                 LocaleController.getString(R.string.Page5Title),
@@ -154,7 +153,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 LocaleController.getString(R.string.Page6Title)
         };
         messages = new String[]{
-                LocaleController.getString(R.string.Page1Message),
+                "Самый быстрый менеджер в мире",
                 LocaleController.getString(R.string.Page2Message),
                 LocaleController.getString(R.string.Page3Message),
                 LocaleController.getString(R.string.Page5Message),
@@ -495,8 +494,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             } else {
                 AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
                 logoDragging = false;
-                logoView.setTranslationX(0);
-                logoView.setTranslationY(0);
+                logoView.setX(logoView.getLeft());
+                logoView.setY(logoView.getTop());
             }
         });
         frameLayout2.setAlpha(0f);
