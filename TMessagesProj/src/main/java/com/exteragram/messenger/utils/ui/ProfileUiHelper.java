@@ -45,16 +45,16 @@ public final class ProfileUiHelper {
     private static final float MATERIAL3_BOTTOM_PADDING_DP = 12f;
     private static final float MATERIAL3_SIDE_PADDING_DP = 12f;
 
-    private static final float MATERIAL3_CONTAINER_HEIGHT_DP = 56f;
-    private static final float MATERIAL3_CONTAINER_GAP_DP = 12f;
-    private static final float MATERIAL3_CONTAINER_MIN_GAP_DP = 8f;
-    private static final float MATERIAL3_CONTAINER_MIN_WIDTH_DP = 64f;
+    private static final float MATERIAL3_CONTAINER_HEIGHT_DP = 64f;
+    private static final float MATERIAL3_CONTAINER_GAP_DP = 14f;
+    private static final float MATERIAL3_CONTAINER_MIN_GAP_DP = 10f;
+    private static final float MATERIAL3_CONTAINER_MIN_WIDTH_DP = 72f;
     private static final float MATERIAL3_PRESSED_CORNER_RADIUS_DP = 12f;
-    private static final float MATERIAL3_ICON_SIZE_DP = 24f;
+    private static final float MATERIAL3_ICON_SIZE_DP = 28f;
 
-    private static final float MATERIAL3_LABEL_MARGIN_TOP_DP = 6f;
+    private static final float MATERIAL3_LABEL_MARGIN_TOP_DP = 8f;
     private static final float MATERIAL3_LABEL_HEIGHT_DP = 20f;
-    private static final float MATERIAL3_LABEL_TEXT_SIZE_DP = 14f;
+    private static final float MATERIAL3_LABEL_TEXT_SIZE_DP = 14.5f;
     private static final float MATERIAL3_LABEL_MIN_SCALE = 0.8f;
     private static final float MATERIAL3_LABEL_MIN_SPACING_DP = 8f;
 
