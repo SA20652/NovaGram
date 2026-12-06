@@ -290,6 +290,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         viewPager = new ViewPager(context);
         viewPager.setAdapter(new IntroAdapter());
+        viewPager.setPageTransformer(false, (page, position) -> {
+            float distance = Math.min(1f, Math.abs(position));
+            page.setAlpha(1f - distance * 0.28f);
+            page.setScaleY(1f - distance * 0.035f);
+            page.setTranslationX(-position * dp(12));
+        });
         viewPager.setPageMargin(0);
         viewPager.setOffscreenPageLimit(1);
         frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -339,7 +345,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             protected void onSizeChanged(int w, int h, int oldw, int oldh) {
                 super.onSizeChanged(w, h, oldw, oldh);
                 startMessagingButtonBackground.setBounds(0, 0, w, h);
-                startMessagingButtonBackground.setCornerRadius(Math.min(w, h) / 2f);
+                startMessagingButtonBackground.setCornerRadius(dp(28));
                 cellFlickerDrawable.setParentWidth(w);
             }
 
@@ -371,9 +377,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         startMessagingButton.setText(LocaleController.getString(R.string.StartMessaging));
         startMessagingButton.setGravity(Gravity.CENTER);
         startMessagingButton.setTypeface(AndroidUtilities.bold());
-        startMessagingButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        startMessagingButton.setPadding(dp(34), 0, dp(34), 0);
-        frameContainerView.addView(startMessagingButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 76));
+        startMessagingButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        startMessagingButton.setLetterSpacing(0.015f);
+        startMessagingButton.setPadding(dp(36), 0, dp(36), 0);
+        startMessagingButton.setElevation(dp(8));
+        startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(28), Color.TRANSPARENT, Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
+        frameContainerView.addView(startMessagingButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 22, 0, 22, 76));
         startMessagingButton.setOnClickListener(view -> {
             if (startPressed) {
                 return;
@@ -418,10 +427,26 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             LocaleController.getInstance().applyLanguage(localeInfo, true, false, currentAccount);
         });
 
+        themeFrameLayout.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
+        themeFrameLayout.setElevation(dp(4));
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
         if (BuildVars.DEBUG_VERSION) {
             ProfileColorDebugActivity.addEntry(this, frameContainerView, themeFrameLayout);
         }
+        frameLayout2.setAlpha(0f);
+        frameLayout2.setScaleX(0.94f);
+        frameLayout2.setScaleY(0.94f);
+        viewPager.setAlpha(0f);
+        bottomPages.setAlpha(0f);
+        startMessagingButton.setAlpha(0f);
+        themeFrameLayout.setAlpha(0f);
+        frameContainerView.post(() -> {
+            frameLayout2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(620).setStartDelay(80).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            viewPager.animate().alpha(1f).setDuration(520).setStartDelay(180).start();
+            bottomPages.animate().alpha(1f).setDuration(460).setStartDelay(260).start();
+            startMessagingButton.animate().alpha(1f).translationY(0).setDuration(520).setStartDelay(340).setInterpolator(new android.view.animation.OvershootInterpolator(0.85f)).start();
+            themeFrameLayout.animate().alpha(1f).setDuration(420).setStartDelay(220).start();
+        });
 
         fragmentView = scrollView;
 
