@@ -50,26 +50,29 @@ jobs:
 
       - name: Configure private build files
         env:
-          API_KEYS_FILE: ${{ secrets.API_KEYS_FILE }}
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$API_KEYS_FILE" || { echo "::error::Add the API_KEYS_FILE repository secret (complete API_KEYS file contents)."; exit 1; }
+          test -n "$APP_ID" || { echo "::error::Missing APP_ID repository secret."; exit 1; }
+          test -n "$APP_HASH" || { echo "::error::Missing APP_HASH repository secret."; exit 1; }
           test -n "$KEYSTORE_BASE64" || { echo "::error::Add KEYSTORE_BASE64 (base64-encoded KuroGram.jks)."; exit 1; }
           test -n "$SIGNING_KEY_STORE_PASSWORD" || { echo "::error::Missing SIGNING_KEY_STORE_PASSWORD secret."; exit 1; }
           test -n "$SIGNING_KEY_ALIAS" || { echo "::error::Missing SIGNING_KEY_ALIAS secret."; exit 1; }
           test -n "$SIGNING_KEY_PASSWORD" || { echo "::error::Missing SIGNING_KEY_PASSWORD secret."; exit 1; }
-          printf '%s' "$API_KEYS_FILE" > API_KEYS
+          {
+            printf 'APP_ID = %s\n' "$APP_ID"
+            printf 'APP_HASH = "%s"\n' "$APP_HASH"
+            printf '\nSIGNING_KEY_STORE_PASSWORD = %s\n' "$SIGNING_KEY_STORE_PASSWORD"
+            printf 'SIGNING_KEY_ALIAS = %s\n' "$SIGNING_KEY_ALIAS"
+            printf 'SIGNING_KEY_PASSWORD = %s\n' "$SIGNING_KEY_PASSWORD"
+          } > API_KEYS
           mkdir -p TMessagesProj/config
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/KuroGram.jks
-          {
-            printf '\nSIGNING_KEY_STORE_PASSWORD=%s\n' "$SIGNING_KEY_STORE_PASSWORD"
-            printf 'SIGNING_KEY_ALIAS=%s\n' "$SIGNING_KEY_ALIAS"
-            printf 'SIGNING_KEY_PASSWORD=%s\n' "$SIGNING_KEY_PASSWORD"
-          } >> API_KEYS
 
       - name: Build universal release APK
         run: ./gradlew --no-daemon --stacktrace :TMessagesProj:assembleFullAfatRelease
