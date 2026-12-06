@@ -16,10 +16,10 @@
     <string name="Crowdin">ترجمه</string>
     <string name="Website">وبسایت</string>
     <string name="Categories">دسته‌ها</string>
-    <string name="Developer">**%1$s** یکی از اعضای تیم توسعه‌ی **اکستراگرام** است.</string>
-    <string name="DeveloperCompact">عضوی از تیم توسعه‌ی **اکستراگرام**.</string>
-    <string name="Supporter">**%1$s** از توسعه‌ی **اکستراگرام** حمایت کرد و یک نشان ویژه دریافت کرد.</string>
-    <string name="OfficialChannel">**%1$s** منبع رسمی **اکستراگرام** است.</string>
+    <string name="Developer">**%1$s** یکی از اعضای تیم توسعه‌ی **KuroGram** است.</string>
+    <string name="DeveloperCompact">عضوی از تیم توسعه‌ی **KuroGram**.</string>
+    <string name="Supporter">**%1$s** از توسعه‌ی **KuroGram** حمایت کرد و یک نشان ویژه دریافت کرد.</string>
+    <string name="OfficialChannel">**%1$s** منبع رسمی **KuroGram** است.</string>
     <string name="NoSuchSetting">به نظر می‌رسد چنین تنظبماتی وجود ندارد.</string>
     <string name="SettingLinkToSavedMessages">تنظیم ارسال لینک به **پیام‌های ذخیره شده**.</string>
     <string name="SettingLinkToUser">لینک تنظیمات به **%1$s** ارسال شد.</string>
@@ -38,7 +38,7 @@
     <string name="WeatherPill">آب و هوا</string>
     <string name="WeatherSettingsInfo">نحوه تعیین مکان برای نمایش آب و هوا در جستجو را انتخاب کنید.</string>
     <string name="WeatherLocation">تشخیص مکان</string>
-    <string name="WeatherLocationPermissionNo">اکستراگرام برای نمایش آب و هوای فعلی به دسترسی به موقعیت مکانی شما نیاز دارد.</string>
+    <string name="WeatherLocationPermissionNo">KuroGram برای نمایش آب و هوای فعلی به دسترسی به موقعیت مکانی شما نیاز دارد.</string>
     <string name="WeatherLocationPermissionGrant">اعطای مجوز</string>
     <string name="WeatherLocationServicesEnable">فعال‌سازی موقعیت مکانی</string>
     <string name="WeatherPillTopInfo">تنظیمات ویجت آب و هوا برای ابزارک‌های تعاملی.</string>
