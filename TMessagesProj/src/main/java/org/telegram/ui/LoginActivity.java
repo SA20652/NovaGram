@@ -3169,8 +3169,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         } else {
                             onAuthSuccess((TLRPC.TL_auth_authorization) auth);
                         }
-                    } else {
+                    } else if (response instanceof TLRPC.auth_SentCode) {
                         fillNextCodeParams(params, (TLRPC.auth_SentCode) response);
+                    } else {
+                        FileLog.e("KuroGram login: sendCode returned unexpected response type " + response.getClass().getName());
+                        needHideProgress(false);
+                        needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                        return;
                     }
                 } else {
                     if (error.text != null) {
