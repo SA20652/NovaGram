@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">KuroGram</string>
+    <string name="AppNameBeta">KuroGram Beta</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
@@ -165,6 +165,7 @@
     <string name="PasswordAsHintError">Подсказка не должна совпадать с паролем</string>
     <string name="PasswordEmailInvalid">Некорректный адрес электронной почты. Попробуйте ещё раз.</string>
     <string name="RestorePasswordNoEmailTitle">Сожалеем</string>
+    <string name="ErrorOccurred">Произошла ошибка.</string>
     <string name="RestorePasswordNoEmailText">Так как Вы не указали адрес электронной почты для восстановления пароля, то оставшиеся варианты — вспомнить пароль или сбросить аккаунт.</string>
     <string name="RestorePasswordNoEmailText2">Так как Вы не указали адрес электронной почты для восстановления пароля, то оставшиеся варианты — вспомнить пароль или подождать 7 дней, чтобы сбросить его.</string>
     <string name="RestorePasswordResetPasswordText">Сбросить пароль для двухэтапной аутентификации?</string>

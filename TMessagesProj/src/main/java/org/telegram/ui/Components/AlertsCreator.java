@@ -622,6 +622,12 @@ public class AlertsCreator {
             } else if (error.code != -1000) {
                 return showSimpleAlert(fragment, LocaleController.getString(R.string.ErrorOccurred) + "\n" + error.text);
             }
+        } else if (request instanceof TLRPC.TL_auth_sendCode) {
+            // LoginActivity handles the common phone-number and flood errors first.
+            // Keep unexpected sendCode errors visible so login failures are diagnosable.
+            return showSimpleAlert(fragment,
+                    LocaleController.getString(R.string.RestorePasswordNoEmailTitle),
+                    LocaleController.getString(R.string.ErrorOccurred) + "\n" + error.text);
         } else if (request instanceof TL_account.sendConfirmPhoneCode) {
             if (error.code == 400) {
                 return showSimpleAlert(fragment, LocaleController.getString(R.string.CancelLinkExpired));

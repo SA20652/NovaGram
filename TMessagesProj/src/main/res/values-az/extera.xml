@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 
- This is the source code of NovaGram for Android.
+ This is the source code of KuroGram for Android.
 
  We do not and cannot prevent the use of our code,
  but be respectful and credit the original author.
@@ -10,7 +10,7 @@
 
 -->
 <resources>
-    <string name="Preferences">NovaGram tənzimləmələri</string>
+    <string name="Preferences">KuroGram tənzimləmələri</string>
     <!-- Main Menu -->
     <string name="Links">Bağlantılar</string>
     <string name="Crowdin">Tərcümə</string>
@@ -138,8 +138,8 @@
     <string name="CopyID">İstifadəçi ID-sini kopyala</string>
     <!-- Other -->
     <string name="RestartRequired">Effektiv olmaq üçün Tətbiqi yenidən başladın.</string>
-    <string name="ResetPreferences">**NovaGram** tənzimləmələri sıfırlandı.</string>
-    <string name="ResetPreferencesInfo">**bütün** NovaGram tənzimləmələrini defolt olaraq sıfırlamaq istədiyinizə əminsiniz?</string>
+    <string name="ResetPreferences">**KuroGram** tənzimləmələri sıfırlandı.</string>
+    <string name="ResetPreferencesInfo">**bütün** KuroGram tənzimləmələrini defolt olaraq sıfırlamaq istədiyinizə əminsiniz?</string>
     <string name="UserNotFound">Bu **ID** ilə istifadəçi tapılmadı.</string>
     <string name="PhotoCopied">Foto buferə kopyalandı.</string>
     <string name="MutualContactInfo">Bu əlaqə qarşılıqlıdır.</string>
