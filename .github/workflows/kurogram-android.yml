@@ -39,8 +39,14 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0"
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865"
           ln -sfn "$ANDROID_SDK_ROOT/platforms/android-37.0" "$ANDROID_SDK_ROOT/platforms/android-37"
+          curl --fail --location --retry 3 \
+            https://github.com/Kitware/CMake/releases/download/v4.0.0/cmake-4.0.0-linux-x86_64.tar.gz \
+            --output "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz" -C "$RUNNER_TEMP"
+          echo "cmake.dir=$RUNNER_TEMP/cmake-4.0.0-linux-x86_64" >> local.properties
 
       - name: Configure private build files
         env:
