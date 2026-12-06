@@ -4906,13 +4906,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.TOP, 4, 0, 4, 0));
 
         BlurredBackgroundDrawable searchTabsViewBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-        searchTabsViewBackground.setRadius(dp(18));
-        searchTabsViewBackground.setPadding(dp(6.666f));
-        searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
+        searchTabsViewBackground.setRadius(dp(22));
+        searchTabsViewBackground.setPadding(dp(8));
+        searchTabsAndFiltersLayout.setPadding(0, dp(9), 0, dp(9));
         searchTabsAndFiltersLayout.setBlurredBackground(searchTabsViewBackground);
 
         filtersView = new FiltersView(getParentActivity(), null);
-        filtersView.setPadding(0, dp(3), 0, dp(3));
+        filtersView.setPadding(0, dp(4), 0, dp(4));
         filtersView.drawDivider = false;
         filtersView.setOnItemClickListener((view, position) -> {
             filtersView.cancelClickRunnables(true);
