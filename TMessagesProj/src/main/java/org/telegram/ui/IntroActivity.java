@@ -204,6 +204,14 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                     marginLayoutParams.topMargin = newTopMargin;
                     themeFrameLayout.requestLayout();
                 }
+                if (physicsLockView != null) {
+                    MarginLayoutParams lockParams = (MarginLayoutParams) physicsLockView.getLayoutParams();
+                    int lockTopMargin = dp(themeMargin + 8) + (AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight);
+                    if (lockParams.topMargin != lockTopMargin) {
+                        lockParams.topMargin = lockTopMargin;
+                        physicsLockView.requestLayout();
+                    }
+                }
             }
         };
         scrollView.addView(frameContainerView, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
@@ -470,6 +478,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             LocaleController.getInstance().applyLanguage(localeInfo, true, false, currentAccount);
         });
 
+        // Keep the logo above the transparent pager so it can receive drag gestures.
+        frameLayout2.bringToFront();
         themeFrameLayout.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
         themeFrameLayout.setElevation(dp(4));
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
