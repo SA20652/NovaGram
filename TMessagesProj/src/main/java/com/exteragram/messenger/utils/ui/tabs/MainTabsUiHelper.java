@@ -47,14 +47,14 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 public final class MainTabsUiHelper {
 
     private static final int FLOATING_TABS_INNER_PADDING_DP = DialogsActivity.MAIN_TABS_MARGIN + 4;
-    private static final int FLOATING_TABS_MAX_WIDTH_DP = 360 + DialogsActivity.MAIN_TABS_MARGIN * 2;
+    private static final int FLOATING_TABS_MAX_WIDTH_DP = 376 + DialogsActivity.MAIN_TABS_MARGIN * 2;
     private static final float FLOATING_BACKGROUND_INSET_DP = DialogsActivity.MAIN_TABS_MARGIN - 0.334f;
     private static final int FLOATING_TABS_FAB_OFFSET_DP = DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN;
     private static final int FLOATING_TAB_HEIGHT_DP = DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS - FLOATING_TABS_INNER_PADDING_DP * 2;
     private static final int FLOATING_TAB_ICON_TOP_DP = 6;
-    private static final int FLOATING_TAB_PADDING_DP = 18;
+    private static final int FLOATING_TAB_PADDING_DP = 19;
     private static final int FLOATING_TAB_ICON_ONLY_PADDING_DP = 24;
-    private static final int MAIN_TAB_ICON_SIZE_DP = 26;
+    private static final int MAIN_TAB_ICON_SIZE_DP = 27;
     private static final int MAIN_TAB_COUNTER_ICON_OFFSET_DP = 6;
 
     private static final int MATERIAL3_NAV_BAR_CONTAINER_HEIGHT_DP = 64;
@@ -156,7 +156,7 @@ public final class MainTabsUiHelper {
             background = new ShapeDrawable(new MainTabIndicatorShape());
             background.getPaint().setColor(backgroundColor);
         } else {
-            background = Theme.createRoundRectDrawable(dp(32), backgroundColor);
+            background = Theme.createRoundRectDrawable(dp(34), backgroundColor);
         }
         background.getPaint().setShadowLayer(
                 dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f)
@@ -175,7 +175,7 @@ public final class MainTabsUiHelper {
     }
 
     public static float getBackgroundRadius() {
-        return isMaterial3NavigationBar() ? 0 : dp(32f);
+        return isMaterial3NavigationBar() ? 0 : dp(34f);
     }
 
     public static int getBackgroundInset() {
