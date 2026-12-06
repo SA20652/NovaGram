@@ -1,5 +1,5 @@
 
-name: NovaGram APK
+name: KuroGram APK
 
 on:
   workflow_dispatch:
@@ -12,11 +12,11 @@ permissions:
 
 jobs:
   build:
-    name: Build NovaGram ARM64
+    name: Build KuroGram ARM64
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout NovaGram
+      - name: Checkout KuroGram
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -56,9 +56,9 @@ jobs:
           APP_ID = $APP_ID
           APP_HASH = "$APP_HASH"
           MAPS_V2_API = ""
-          SIGNING_KEY_PASSWORD = novagram-temp
-          SIGNING_KEY_ALIAS = novagram
-          SIGNING_KEY_STORE_PASSWORD = novagram-temp
+          SIGNING_KEY_PASSWORD = kurogram-temp
+          SIGNING_KEY_ALIAS = kurogram
+          SIGNING_KEY_STORE_PASSWORD = kurogram-temp
           EOF
 
       - name: Generate signing key
@@ -66,16 +66,16 @@ jobs:
           mkdir -p TMessagesProj/config
 
           keytool -genkeypair -v \
-            -keystore TMessagesProj/config/exteraGram.jks \
-            -alias novagram \
+            -keystore TMessagesProj/config/KuroGram.jks \
+            -alias kurogram \
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -storepass novagram-temp \
-            -keypass novagram-temp \
-            -dname "CN=NovaGram"
+            -storepass kurogram-temp \
+            -keypass kurogram-temp \
+            -dname "CN=KuroGram"
 
-      - name: Build NovaGram
+      - name: Build KuroGram
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -90,7 +90,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaGram-APK
+          name: KuroGram-APK
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7
