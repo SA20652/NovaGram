@@ -39,7 +39,8 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0"
+          ln -sfn "$ANDROID_SDK_ROOT/platforms/android-37.0" "$ANDROID_SDK_ROOT/platforms/android-37"
 
       - name: Configure private build files
         env:
