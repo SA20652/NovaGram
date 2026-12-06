@@ -3473,7 +3473,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private int getAvatarSizeDp() {
-        return useForceThreeLines || SharedConfig.useThreeLinesLayout ? 56 : 52;
+        return useForceThreeLines || SharedConfig.useThreeLinesLayout ? 58 : 54;
     }
 
     private void setAvatarRadius(int radius) {
