@@ -47,7 +47,7 @@ jobs:
             "ndk;29.0.14206865"
 
           # AGP requires CMake 4.0.0 or newer; select the newest published SDK package.
-          CMAKE_VERSION="$(sdkmanager --list | grep -oE 'cmake;[0-9]+(\\.[0-9]+)+' | sed 's/^cmake;//' | sort -Vu | tail -n 1)"
+          CMAKE_VERSION="$(sdkmanager --list | grep -oE 'cmake;[0-9]+([.][0-9]+)+' | sed 's/^cmake;//' | sort -Vu | tail -n 1)"
           test -n "$CMAKE_VERSION"
           echo "Installing CMake $CMAKE_VERSION"
           sdkmanager "cmake;$CMAKE_VERSION"
