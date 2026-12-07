@@ -2764,14 +2764,14 @@ public class ChatActivityEnterView extends FrameLayout implements
         };
         textFieldContainer.setClipChildren(false);
         textFieldContainer.setClipToPadding(false);
-        textFieldContainer.setPadding(0, dp(1), 0, 0);
+        textFieldContainer.setPadding(0, dp(2), 0, dp(2));
         addView(textFieldContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 0, 1, 0, 0));
 
         FrameLayout frameLayout = messageEditTextContainer = new FrameLayout(context) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-                final int height = Math.max(dp(52), getMeasuredHeight());
+                final int height = Math.max(dp(56), getMeasuredHeight());
                 if (animatorInputFieldHeight.getFactor() > 0) {
                     final float toHeight = animatorInputFieldHeight.getToFactor();
                     if (Math.abs(toHeight - height) > 1f) {
@@ -2811,7 +2811,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         };
         frameLayout.setClipChildren(false);
-        frameLayout.setBackground(Theme.createRoundRectDrawable(dp(22), Theme.getColor(Theme.key_chat_messagePanelBackground, resourcesProvider)));
+        frameLayout.setBackground(Theme.createRoundRectDrawable(dp(24), Theme.getColor(Theme.key_chat_messagePanelBackground, resourcesProvider)));
         textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, dp(6), 0, DEFAULT_HEIGHT + dp(6), 0));
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context, 32, ChatInputIconUiHelper.getStaticIcons());
