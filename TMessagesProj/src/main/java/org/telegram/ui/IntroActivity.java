@@ -118,7 +118,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private FrameLayout themeFrameLayout;
     private TextView physicsLockView;
     private View logoView;
-    private boolean logoPhysicsEnabled = true;
+    private boolean logoPhysicsEnabled = false;
     private SensorManager logoSensorManager;
     private Sensor logoMotionSensor;
     private final float[] logoRotationMatrix = new float[9];
@@ -313,7 +313,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.setClipChildren(false);
         frameContainerView.setClipToPadding(false);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
-        logoView.setOnTouchListener((view, event) -> {
+        ImageView customLogoView = new ImageView(context);
+        customLogoView.setImageResource(R.drawable.novagram_logo);
+        customLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logoView = customLogoView;
+        frameLayout2.addView(customLogoView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+        customLogoView.setOnTouchListener((view, event) -> {
             if (!logoPhysicsEnabled) {
                 return false;
             }
@@ -347,11 +352,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
             return true;
         });
-        ImageView customLogoView = new ImageView(context);
-        customLogoView.setImageResource(R.drawable.novagram_logo);
-        customLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logoView = customLogoView;
-        frameLayout2.addView(customLogoView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+
 
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
@@ -542,10 +543,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
 
         physicsLockView = new TextView(context);
-        physicsLockView.setText("🔓");
+        physicsLockView.setText("🔒");
         physicsLockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         physicsLockView.setGravity(Gravity.CENTER);
-        physicsLockView.setContentDescription("Выключить физику логотипа");
+        physicsLockView.setContentDescription("Включить физику логотипа");
         physicsLockView.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
         physicsLockView.setElevation(dp(4));
         frameContainerView.addView(physicsLockView, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, themeMargin + 8, 76, 0));
@@ -563,8 +564,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 unregisterLogoSensors();
                 AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
                 logoDragging = false;
-                logoView.setX(logoView.getLeft());
-                logoView.setY(logoView.getTop());
+                logoVelocityX = logoVelocityY = logoAngularVelocity = 0;
+                logoView.animate().cancel();
+                logoView.animate().x(logoView.getLeft()).y(logoView.getTop()).rotation(0f)
+                    .setDuration(620).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
             }
         });
         frameLayout2.setAlpha(0f);
@@ -690,10 +693,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         logoVelocityY *= 0.965f;
         logoView.setX(x);
         logoView.setY(y);
-        float idleSpin = (float) Math.sin(now / 900.0) * 0.16f;
-        logoAngularVelocity += (logoTiltX * 0.65f + idleSpin - logoAngularVelocity) * 0.045f * dt;
         logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
-        logoAngularVelocity *= 0.985f;
+        logoAngularVelocity *= 0.94f;
         AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
     }
 
