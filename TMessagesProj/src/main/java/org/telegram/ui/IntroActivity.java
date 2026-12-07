@@ -140,6 +140,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
             targetX = Math.max(-0.8f, Math.min(0.8f, targetX));
             targetY = Math.max(-0.8f, Math.min(0.8f, targetY));
+            float shake = Math.abs(targetX - logoTiltX) + Math.abs(targetY - logoTiltY);
+            if (shake > 0.16f) logoAngularVelocity += Math.max(-2.4f, Math.min(2.4f, (targetX - logoTiltX) * 2.2f));
             logoTiltX += (targetX - logoTiltX) * 0.18f;
             logoTiltY += (targetY - logoTiltY) * 0.18f;
         }
