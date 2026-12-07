@@ -321,16 +321,22 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 case MotionEvent.ACTION_DOWN:
                     logoDragging = true;
                     logoVelocityX = logoVelocityY = 0;
-                    logoTouchOffsetX = event.getRawX() - view.getX() - frameLayout2.getX();
-                    logoTouchOffsetY = event.getRawY() - view.getY() - frameLayout2.getY();
+                    int[] parentLocation = new int[2];
+                    frameLayout2.getLocationOnScreen(parentLocation);
+                    logoTouchOffsetX = event.getRawX() - parentLocation[0] - view.getX();
+                    logoTouchOffsetY = event.getRawY() - parentLocation[1] - view.getY();
                     AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (logoDragging) {
-                        float x = event.getRawX() - logoTouchOffsetX - frameLayout2.getX();
-                        float y = event.getRawY() - logoTouchOffsetY - frameLayout2.getY();
-                        view.setX(Math.max(0, Math.min(frameContainerView.getWidth() - view.getWidth(), x)));
-                        view.setY(Math.max(0, Math.min(frameContainerView.getHeight() - view.getHeight(), y)));
+                        int[] parentLocation = new int[2];
+                        frameLayout2.getLocationOnScreen(parentLocation);
+                        float x = event.getRawX() - parentLocation[0] - logoTouchOffsetX;
+                        float y = event.getRawY() - parentLocation[1] - logoTouchOffsetY;
+                        float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - view.getWidth());
+                        float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - view.getHeight());
+                        view.setX(Math.max(0, Math.min(maxX, x)));
+                        view.setY(Math.max(0, Math.min(maxY, y)));
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -653,43 +659,42 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void stepLogoPhysics() {
-        if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || frameLayout2 == null) {
-            return;
-        }
+        if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || frameLayout2 == null) return;
         long now = System.currentTimeMillis();
         float dt = Math.min(2f, Math.max(0.5f, (now - logoLastFrameTime) / 16f));
         logoLastFrameTime = now;
 
-        float x = frameLayout2.getX() + logoView.getX();
-        float y = frameLayout2.getY() + logoView.getY();
-        logoVelocityX += logoTiltX * dp(0.72f) * dt;
-        logoVelocityY += logoTiltY * dp(0.72f) * dt;
-        float idleSpin = (float) Math.sin(now / 850.0) * 0.22f;
-        logoAngularVelocity += (logoTiltX * 0.9f + idleSpin - logoAngularVelocity) * 0.035f * dt;
-        logoVelocityX = Math.max(-dp(14), Math.min(dp(14), logoVelocityX));
-        logoVelocityY = Math.max(-dp(14), Math.min(dp(14), logoVelocityY));
+        // Simulate in the logo's actual parent coordinates. No constant force pushes it into a wall.
+        float x = logoView.getX();
+        float y = logoView.getY();
+        float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
+        float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
+        float ax = logoTiltX * dp(0.48f);
+        float ay = logoTiltY * dp(0.48f);
+        if ((x <= 0.5f && ax < 0) || (x >= maxX - 0.5f && ax > 0)) ax = 0;
+        if ((y <= 0.5f && ay < 0) || (y >= maxY - 0.5f && ay > 0)) ay = 0;
+        logoVelocityX = Math.max(-dp(10), Math.min(dp(10), logoVelocityX + ax * dt));
+        logoVelocityY = Math.max(-dp(10), Math.min(dp(10), logoVelocityY + ay * dt));
         x += logoVelocityX * dt;
         y += logoVelocityY * dt;
 
-        float minX = -frameLayout2.getX();
-        float maxX = Math.max(minX, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
-        float minY = -frameLayout2.getY();
-        float maxY = Math.max(minY, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
-        if (x < minX || x > maxX) {
-            x = Math.max(minX, Math.min(maxX, x));
-            logoVelocityX = -logoVelocityX * 0.72f;
+        if (x < 0 || x > maxX) {
+            x = Math.max(0, Math.min(maxX, x));
+            if ((x == 0 && logoVelocityX < 0) || (x == maxX && logoVelocityX > 0)) logoVelocityX = -logoVelocityX * 0.58f;
         }
-        if (y < minY || y > maxY) {
-            y = Math.max(minY, Math.min(maxY, y));
-            logoVelocityY = -logoVelocityY * 0.72f;
+        if (y < 0 || y > maxY) {
+            y = Math.max(0, Math.min(maxY, y));
+            if ((y == 0 && logoVelocityY < 0) || (y == maxY && logoVelocityY > 0)) logoVelocityY = -logoVelocityY * 0.58f;
         }
-
-        logoVelocityX *= 0.985f;
-        logoVelocityY *= 0.985f;
-        logoView.setX(x - frameLayout2.getX());
-        logoView.setY(y - frameLayout2.getY());
+        // Stronger damping prevents repeated edge impacts from looking like suction.
+        logoVelocityX *= 0.965f;
+        logoVelocityY *= 0.965f;
+        logoView.setX(x);
+        logoView.setY(y);
+        float idleSpin = (float) Math.sin(now / 900.0) * 0.16f;
+        logoAngularVelocity += (logoTiltX * 0.65f + idleSpin - logoAngularVelocity) * 0.045f * dt;
         logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
-        logoAngularVelocity *= 0.992f;
+        logoAngularVelocity *= 0.985f;
         AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
     }
 
