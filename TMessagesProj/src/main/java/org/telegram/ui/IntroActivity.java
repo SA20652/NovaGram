@@ -50,6 +50,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -149,6 +150,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     };
     private boolean logoDragging;
     private float logoVelocityX, logoVelocityY;
+    private float logoAngularVelocity;
     private float logoTouchOffsetX, logoTouchOffsetY;
     private long logoLastFrameTime;
     private final Runnable logoPhysicsRunnable = this::stepLogoPhysics;
@@ -303,8 +305,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         TextureView textureView = new TextureView(context);
         textureView.setOpaque(false);
-        // TextureView does not support background drawables or background colors.
-        // The parent container provides the screen background.
+        textureView.setAlpha(0f);
+        // Keep the GL surface for the intro renderer; the custom transparent logo is shown above it.
         logoView = textureView;
         frameLayout2.setClipChildren(false);
         frameLayout2.setClipToPadding(false);
@@ -340,6 +342,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
             return true;
         });
+        ImageView customLogoView = new ImageView(context);
+        customLogoView.setImageResource(R.drawable.novagram_logo);
+        customLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logoView = customLogoView;
+        frameLayout2.addView(customLogoView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -645,7 +653,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void stepLogoPhysics() {
-        if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || startMessagingButton == null || themeFrameLayout == null) {
+        if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || frameLayout2 == null) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -654,53 +662,36 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         float x = frameLayout2.getX() + logoView.getX();
         float y = frameLayout2.getY() + logoView.getY();
-        float oldY = y;
-        logoVelocityX += logoTiltX * dp(0.48f) * dt;
-        logoVelocityY += dp(0.72f) * dt + logoTiltY * dp(0.38f) * dt;
-        logoVelocityX = Math.max(-dp(12), Math.min(dp(12), logoVelocityX));
+        logoVelocityX += logoTiltX * dp(0.72f) * dt;
+        logoVelocityY += logoTiltY * dp(0.72f) * dt;
+        logoAngularVelocity += (logoTiltX * 0.9f - logoAngularVelocity) * 0.035f * dt;
+        logoVelocityX = Math.max(-dp(14), Math.min(dp(14), logoVelocityX));
+        logoVelocityY = Math.max(-dp(14), Math.min(dp(14), logoVelocityY));
         x += logoVelocityX * dt;
         y += logoVelocityY * dt;
 
-        float maxX = Math.max(0, frameContainerView.getWidth() - logoView.getWidth());
-        float maxY = Math.max(0, frameContainerView.getHeight() - logoView.getHeight());
-        if (x < 0 || x > maxX) {
-            x = Math.max(0, Math.min(maxX, x));
+        float minX = -frameLayout2.getX();
+        float maxX = Math.max(minX, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
+        float minY = -frameLayout2.getY();
+        float maxY = Math.max(minY, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
+        if (x < minX || x > maxX) {
+            x = Math.max(minX, Math.min(maxX, x));
             logoVelocityX = -logoVelocityX * 0.72f;
         }
-        if (y > maxY) {
-            y = maxY;
-            logoVelocityY = -Math.abs(logoVelocityY) * 0.62f;
-        }
-        if (y < 0) {
-            y = 0;
-            logoVelocityY = Math.abs(logoVelocityY) * 0.6f;
+        if (y < minY || y > maxY) {
+            y = Math.max(minY, Math.min(maxY, y));
+            logoVelocityY = -logoVelocityY * 0.72f;
         }
 
-        android.graphics.RectF logoBounds = new android.graphics.RectF(x, y, x + logoView.getWidth(), y + logoView.getHeight());
-        View[] obstacles = new View[]{startMessagingButton, themeFrameLayout};
-        for (View obstacle : obstacles) {
-            if (obstacle.getVisibility() != View.VISIBLE || obstacle.getWidth() == 0 || obstacle.getHeight() == 0) continue;
-            android.graphics.RectF obstacleBounds = new android.graphics.RectF(obstacle.getX(), obstacle.getY(), obstacle.getX() + obstacle.getWidth(), obstacle.getY() + obstacle.getHeight());
-            if (android.graphics.RectF.intersects(logoBounds, obstacleBounds)) {
-                if (oldY + logoView.getHeight() <= obstacleBounds.top + dp(18) && logoVelocityY > 0) {
-                    y = obstacleBounds.top - logoView.getHeight();
-                    logoVelocityY = -Math.abs(logoVelocityY) * 0.68f;
-                } else if (oldY >= obstacleBounds.bottom - dp(18) && logoVelocityY < 0) {
-                    y = obstacleBounds.bottom;
-                    logoVelocityY = Math.abs(logoVelocityY) * 0.68f;
-                } else {
-                    logoVelocityX = -logoVelocityX * 0.68f;
-                    x = logoVelocityX > 0 ? obstacleBounds.right : obstacleBounds.left - logoView.getWidth();
-                }
-                logoBounds.set(x, y, x + logoView.getWidth(), y + logoView.getHeight());
-            }
-        }
-
-        logoVelocityX *= 0.995f;
-        logoVelocityY *= 0.995f;
+        logoVelocityX *= 0.985f;
+        logoVelocityY *= 0.985f;
         logoView.setX(x - frameLayout2.getX());
         logoView.setY(y - frameLayout2.getY());
-        AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
+        logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
+        logoAngularVelocity *= 0.992f;
+        if (Math.abs(logoVelocityX) + Math.abs(logoVelocityY) > dp(0.15f) || Math.abs(logoTiltX) + Math.abs(logoTiltY) > 0.04f || Math.abs(logoAngularVelocity) > 0.01f) {
+            AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
+        }
     }
 
     private void checkContinueText() {
