@@ -664,7 +664,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         float y = frameLayout2.getY() + logoView.getY();
         logoVelocityX += logoTiltX * dp(0.72f) * dt;
         logoVelocityY += logoTiltY * dp(0.72f) * dt;
-        logoAngularVelocity += (logoTiltX * 0.9f - logoAngularVelocity) * 0.035f * dt;
+        float idleSpin = (float) Math.sin(now / 850.0) * 0.22f;
+        logoAngularVelocity += (logoTiltX * 0.9f + idleSpin - logoAngularVelocity) * 0.035f * dt;
         logoVelocityX = Math.max(-dp(14), Math.min(dp(14), logoVelocityX));
         logoVelocityY = Math.max(-dp(14), Math.min(dp(14), logoVelocityY));
         x += logoVelocityX * dt;
@@ -689,9 +690,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         logoView.setY(y - frameLayout2.getY());
         logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
         logoAngularVelocity *= 0.992f;
-        if (Math.abs(logoVelocityX) + Math.abs(logoVelocityY) > dp(0.15f) || Math.abs(logoTiltX) + Math.abs(logoTiltY) > 0.04f || Math.abs(logoAngularVelocity) > 0.01f) {
-            AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
-        }
+        AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
     }
 
     private void checkContinueText() {
