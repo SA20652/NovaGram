@@ -317,19 +317,18 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (!logoPhysicsEnabled) {
                 return false;
             }
+            int[] parentLocation = new int[2];
+            frameLayout2.getLocationOnScreen(parentLocation);
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     logoDragging = true;
                     logoVelocityX = logoVelocityY = 0;
-                    int[] parentLocation = new int[2];
-                    frameLayout2.getLocationOnScreen(parentLocation);
                     logoTouchOffsetX = event.getRawX() - parentLocation[0] - view.getX();
                     logoTouchOffsetY = event.getRawY() - parentLocation[1] - view.getY();
                     AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (logoDragging) {
-                        int[] parentLocation = new int[2];
                         frameLayout2.getLocationOnScreen(parentLocation);
                         float x = event.getRawX() - parentLocation[0] - logoTouchOffsetX;
                         float y = event.getRawY() - parentLocation[1] - logoTouchOffsetY;
