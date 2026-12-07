@@ -375,5 +375,12 @@ target_link_options(${NATIVE_LIB} PRIVATE
 #            c)
 #endif()
 
-include(AndroidNdkModules)
-android_ndk_import_module_cpufeatures()
+# The AndroidNdkModules CMake helper is not shipped with the standalone
+# Kitware CMake used by CI. Import cpufeatures directly from the NDK.
+set(NDK_CPUFEATURES_DIR "${ANDROID_NDK}/sources/android/cpufeatures")
+if (NOT EXISTS "${NDK_CPUFEATURES_DIR}/cpu-features.c")
+    message(FATAL_ERROR "Android NDK cpufeatures sources not found: ${NDK_CPUFEATURES_DIR}")
+endif()
+add_library(cpufeatures STATIC "${NDK_CPUFEATURES_DIR}/cpu-features.c")
+target_include_directories(cpufeatures PUBLIC "${NDK_CPUFEATURES_DIR}")
+target_link_libraries(cpufeatures dl)
