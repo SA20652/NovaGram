@@ -1918,6 +1918,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private boolean ignoreOnPhoneChange = false;
         private boolean ignoreOnPhoneChangePaste = false;
         private boolean nextPressed = false;
+        private int phoneRequestGeneration;
         private boolean confirmedNumber = false;
 
         private int titleClickCount = 0;
@@ -3144,12 +3145,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (currentCountry != null) {
                 params.putString("country", currentCountry.code);
             }
+            final int requestGeneration = ++phoneRequestGeneration;
             nextPressed = true;
             PhoneInputData phoneInputData = new PhoneInputData();
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (requestGeneration != phoneRequestGeneration) {
+                    return;
+                }
                 nextPressed = false;
                 if (error == null && response == null) {
                     FileLog.e("KuroGram login: sendCode returned an empty response");
@@ -3232,13 +3237,17 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             needShowProgress(reqId);
             // A stalled transport must never leave the phone-entry screen spinning forever.
             AndroidUtilities.runOnUIThread(() -> {
-                if (progressRequestId == reqId) {
-                    FileLog.e("KuroGram login: sendCode timed out");
+                if (requestGeneration == phoneRequestGeneration && nextPressed) {
+                    FileLog.e("KuroGram login: sendCode timed out, requestId=" + reqId);
                     nextPressed = false;
-                    needHideProgress(true);
+                    phoneRequestGeneration++;
+                    if (reqId != 0) {
+                        ConnectionsManager.getInstance(currentAccount).cancelRequest(reqId, true);
+                    }
+                    needHideProgress(false);
                     needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
                 }
-            }, 30000);
+            }, 20000);
         }
 
         private boolean numberFilled;
