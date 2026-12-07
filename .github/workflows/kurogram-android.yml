@@ -119,6 +119,9 @@ jobs:
           PY
 
       - name: Build universal release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon --stacktrace :TMessagesProj:assembleFullAfatRelease
 
       - name: Collect APK files
