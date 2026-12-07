@@ -116,7 +116,7 @@ public final class MainTabsUiHelper {
         final int tabsPaddingH = material3NavigationBar ? 0 : dp(FLOATING_TABS_INNER_PADDING_DP);
         final int tabsPaddingV = getTabsInnerPaddingVertical();
         tabsView.setPadding(tabsPaddingH, tabsPaddingV, tabsPaddingH, tabsPaddingV);
-        tabsView.setMaxWidth(material3NavigationBar ? 0 : dp(FLOATING_TABS_MAX_WIDTH_DP));
+        tabsView.setMaxWidth(material3NavigationBar ? 0 : Math.min(dp(560), Math.max(dp(320), tabsView.getResources().getDisplayMetrics().widthPixels - dp(32))));
         tabsView.setFillAvailableWidth(material3NavigationBar);
         tabsView.setSwipeSelectionEnabled(!material3NavigationBar);
         tabsView.setDrawTopDivider(material3NavigationBar);
