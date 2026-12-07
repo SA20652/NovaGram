@@ -30,6 +30,10 @@ import android.graphics.SurfaceTexture;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.Looper;
@@ -113,7 +117,36 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private FrameLayout themeFrameLayout;
     private TextView physicsLockView;
     private View logoView;
-    private boolean logoPhysicsEnabled;
+    private boolean logoPhysicsEnabled = true;
+    private SensorManager logoSensorManager;
+    private Sensor logoMotionSensor;
+    private final float[] logoRotationMatrix = new float[9];
+    private final float[] logoOrientation = new float[3];
+    private float logoTiltX, logoTiltY;
+    private final SensorEventListener logoSensorListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            if (!logoPhysicsEnabled || logoDragging || destroyed) return;
+            float targetX = 0f;
+            float targetY = 0f;
+            if (event.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
+                SensorManager.getRotationMatrixFromVector(logoRotationMatrix, event.values);
+                SensorManager.getOrientation(logoRotationMatrix, logoOrientation);
+                targetX = (float) Math.sin(logoOrientation[2]);
+                targetY = (float) Math.sin(logoOrientation[1]);
+            } else if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                targetX = -event.values[0] / SensorManager.GRAVITY_EARTH;
+            }
+            targetX = Math.max(-0.8f, Math.min(0.8f, targetX));
+            targetY = Math.max(-0.8f, Math.min(0.8f, targetY));
+            logoTiltX += (targetX - logoTiltX) * 0.18f;
+            logoTiltY += (targetY - logoTiltY) * 0.18f;
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        }
+    };
     private boolean logoDragging;
     private float logoVelocityX, logoVelocityY;
     private float logoTouchOffsetX, logoTouchOffsetY;
@@ -260,7 +293,17 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameLayout2 = new FrameLayout(context);
         frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
+        logoSensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        if (logoSensorManager != null) {
+            logoMotionSensor = logoSensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (logoMotionSensor == null) {
+                logoMotionSensor = logoSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            }
+        }
+
         TextureView textureView = new TextureView(context);
+        textureView.setOpaque(false);
+        textureView.setBackgroundColor(Color.TRANSPARENT);
         logoView = textureView;
         frameLayout2.setClipChildren(false);
         frameLayout2.setClipToPadding(false);
@@ -485,10 +528,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
 
         physicsLockView = new TextView(context);
-        physicsLockView.setText("🔒");
+        physicsLockView.setText("🔓");
         physicsLockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         physicsLockView.setGravity(Gravity.CENTER);
-        physicsLockView.setContentDescription("Включить физику логотипа");
+        physicsLockView.setContentDescription("Выключить физику логотипа");
         physicsLockView.setBackground(new GradientDrawable() {{ setShape(GradientDrawable.OVAL); setColor(0x1FFFFFFF); setStroke(dp(1), 0x26FFFFFF); }});
         physicsLockView.setElevation(dp(4));
         frameContainerView.addView(physicsLockView, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, themeMargin + 8, 76, 0));
@@ -500,8 +543,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 logoVelocityX = 0;
                 logoVelocityY = 0;
                 logoLastFrameTime = System.currentTimeMillis();
+                registerLogoSensors();
                 AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
             } else {
+                unregisterLogoSensors();
                 AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
                 logoDragging = false;
                 logoView.setX(logoView.getLeft());
@@ -552,11 +597,18 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             justCreated = false;
         }
         AndroidUtilities.lockOrientation(getParentActivity(), ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (logoPhysicsEnabled) {
+            registerLogoSensors();
+            logoLastFrameTime = System.currentTimeMillis();
+            AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
+        }
     }
 
     @Override
     public void onPause() {
         super.onPause();
+        unregisterLogoSensors();
+        AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
         AndroidUtilities.unlockOrientation(getParentActivity());
     }
 
@@ -569,11 +621,26 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         destroyed = true;
+        unregisterLogoSensors();
         AndroidUtilities.cancelRunOnUIThread(reloadGlTexturesRunnable);
         AndroidUtilities.cancelRunOnUIThread(logoPhysicsRunnable);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.suggestedLangpack);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", 0).apply();
+    }
+
+    private void registerLogoSensors() {
+        if (logoSensorManager != null && logoMotionSensor != null && logoPhysicsEnabled) {
+            logoSensorManager.registerListener(logoSensorListener, logoMotionSensor, SensorManager.SENSOR_DELAY_GAME);
+        }
+    }
+
+    private void unregisterLogoSensors() {
+        if (logoSensorManager != null) {
+            logoSensorManager.unregisterListener(logoSensorListener);
+        }
+        logoTiltX = 0f;
+        logoTiltY = 0f;
     }
 
     private void stepLogoPhysics() {
@@ -587,7 +654,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         float x = frameLayout2.getX() + logoView.getX();
         float y = frameLayout2.getY() + logoView.getY();
         float oldY = y;
-        logoVelocityY += dp(0.72f) * dt;
+        logoVelocityX += logoTiltX * dp(0.48f) * dt;
+        logoVelocityY += dp(0.72f) * dt + logoTiltY * dp(0.38f) * dt;
+        logoVelocityX = Math.max(-dp(12), Math.min(dp(12), logoVelocityX));
         x += logoVelocityX * dt;
         y += logoVelocityY * dt;
 
@@ -1137,7 +1206,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                     eglThread.loadTexture(eglThread.telegramMaskProvider, 23, true);
                     eglThread.updateTelegramTextures();
 
-                    Intro.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    Intro.setBackgroundColor(Color.TRANSPARENT);
                 });
             }
             for (int i = 0; i < viewPager.getChildCount(); i++) {
@@ -1147,7 +1216,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 TextView messageTextView = ch.findViewWithTag(pagerMessageTag);
                 messageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
             }
-        } else Intro.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        } else Intro.setBackgroundColor(Color.TRANSPARENT);
     }
 
     private int glTexturesColor;
@@ -1228,7 +1297,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 eglThread.loadTexture(eglThread.telegramMaskProvider, 23, true);
                 eglThread.updateTelegramTextures();
 
-                Intro.setBackgroundColor(color);
+                Intro.setBackgroundColor(Color.TRANSPARENT);
             });
         } catch (Exception e) {
             FileLog.e(e);
