@@ -677,7 +677,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         float oldX = logoView.getX(), oldY = logoView.getY(), x = oldX, y = oldY;
         float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
         float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
-        float ax = logoTiltX * dp(0.48f), ay = logoTiltY * dp(0.48f);
+        float ax = logoTiltX * dp(0.48f), ay = -logoTiltY * dp(0.48f);
         if ((x <= 0.5f && ax < 0) || (x >= maxX - 0.5f && ax > 0)) ax = 0;
         if ((y <= 0.5f && ay < 0) || (y >= maxY - 0.5f && ay > 0)) ay = 0;
         logoVelocityX = Math.max(-dp(10), Math.min(dp(10), logoVelocityX + ax * dt));
