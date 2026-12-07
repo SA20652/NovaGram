@@ -94,7 +94,7 @@ public final class MainTabsUiHelper {
     }
 
     public static int getFloatingTabsPadding(boolean hasMainTabs) {
-        return hasMainTabs && BottomNavigationBar.floating() ? dp(getTabsViewHeightDp()) : 0;
+        return hasMainTabs && BottomNavigationBar.floating() ? dp(getTabsViewHeightDp() + 8) : 0;
     }
 
     public static int getTabsFabOffset(boolean hasMainTabs) {
@@ -108,7 +108,7 @@ public final class MainTabsUiHelper {
     }
 
     private static int getTabsInnerPaddingVertical() {
-        return isMaterial3NavigationBar() ? 0 : dp(FLOATING_TABS_INNER_PADDING_DP);
+        return isMaterial3NavigationBar() ? 0 : dp(8);
     }
 
     public static void applyTabsLayoutStyle(MainTabsLayout tabsView) {
