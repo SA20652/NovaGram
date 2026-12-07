@@ -121,10 +121,25 @@ jobs:
       - name: Build universal release APK
         run: ./gradlew --no-daemon --stacktrace :TMessagesProj:assembleFullAfatRelease
 
+      - name: Collect APK files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find TMessagesProj/build -type f -name '*.apk' -print
+          while IFS= read -r -d '' apk; do
+            cp "$apk" artifacts/
+          done < <(find TMessagesProj/build -type f -name '*.apk' -print0)
+          if ! compgen -G 'artifacts/*.apk' > /dev/null; then
+            echo "No APK files found under TMessagesProj/build."
+            exit 1
+          fi
+          ls -lh artifacts/
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: KuroGram-release-${{ github.sha }}
-          path: TMessagesProj/build/outputs/apk/full/afat/release/*.apk
+          path: artifacts/*.apk
           if-no-files-found: error
           retention-days: 14
