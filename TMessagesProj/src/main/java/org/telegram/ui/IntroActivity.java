@@ -313,7 +313,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.setClipChildren(false);
         frameContainerView.setClipToPadding(false);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
-        customLogoView.setOnTouchListener((view, event) -> {
+        logoView.setOnTouchListener((view, event) -> {
             if (!logoPhysicsEnabled) {
                 return false;
             }
