@@ -662,44 +662,47 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         logoTiltY = 0f;
     }
 
+    private boolean isLogoCollidingWith(View obstacle, float x, float y) {
+        if (obstacle == null || obstacle.getVisibility() != View.VISIBLE) return false;
+        int[] p = new int[2], o = new int[2];
+        frameLayout2.getLocationOnScreen(p); obstacle.getLocationOnScreen(o);
+        float l = p[0] + x, t = p[1] + y;
+        return l + logoView.getWidth() > o[0] && l < o[0] + obstacle.getWidth() && t + logoView.getHeight() > o[1] && t < o[1] + obstacle.getHeight();
+    }
     private void stepLogoPhysics() {
         if (!logoPhysicsEnabled || logoDragging || destroyed || frameContainerView == null || logoView == null || frameLayout2 == null) return;
         long now = System.currentTimeMillis();
         float dt = Math.min(2f, Math.max(0.5f, (now - logoLastFrameTime) / 16f));
         logoLastFrameTime = now;
-
-        // Simulate in the logo's actual parent coordinates. No constant force pushes it into a wall.
-        float x = logoView.getX();
-        float y = logoView.getY();
+        float oldX = logoView.getX(), oldY = logoView.getY(), x = oldX, y = oldY;
         float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
         float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
-        float ax = logoTiltX * dp(0.48f);
-        float ay = logoTiltY * dp(0.48f);
+        float ax = logoTiltX * dp(0.48f), ay = logoTiltY * dp(0.48f);
         if ((x <= 0.5f && ax < 0) || (x >= maxX - 0.5f && ax > 0)) ax = 0;
         if ((y <= 0.5f && ay < 0) || (y >= maxY - 0.5f && ay > 0)) ay = 0;
         logoVelocityX = Math.max(-dp(10), Math.min(dp(10), logoVelocityX + ax * dt));
         logoVelocityY = Math.max(-dp(10), Math.min(dp(10), logoVelocityY + ay * dt));
-        x += logoVelocityX * dt;
-        y += logoVelocityY * dt;
-
-        if (x < 0 || x > maxX) {
-            x = Math.max(0, Math.min(maxX, x));
-            if ((x == 0 && logoVelocityX < 0) || (x == maxX && logoVelocityX > 0)) logoVelocityX = -logoVelocityX * 0.58f;
+        x += logoVelocityX * dt; y += logoVelocityY * dt;
+        boolean hitX = false, hitY = false;
+        if (x < 0 || x > maxX) { x = Math.max(0, Math.min(maxX, x)); logoVelocityX = -logoVelocityX * 0.58f; hitX = true; }
+        if (y < 0 || y > maxY) { y = Math.max(0, Math.min(maxY, y)); logoVelocityY = -logoVelocityY * 0.58f; hitY = true; }
+        View[] obstacles = { startMessagingButton, physicsLockView, themeFrameLayout };
+        for (View obstacle : obstacles) {
+            if (isLogoCollidingWith(obstacle, x, y)) {
+                int[] p = new int[2], o = new int[2]; frameLayout2.getLocationOnScreen(p); obstacle.getLocationOnScreen(o);
+                float dx = p[0] + x + logoView.getWidth() / 2f - o[0] - obstacle.getWidth() / 2f;
+                float dy = p[1] + y + logoView.getHeight() / 2f - o[1] - obstacle.getHeight() / 2f;
+                if (Math.abs(dx) > Math.abs(dy)) { x = oldX; logoVelocityX = -logoVelocityX * 0.72f; hitX = true; }
+                else { y = oldY; logoVelocityY = -logoVelocityY * 0.72f; hitY = true; }
+            }
         }
-        if (y < 0 || y > maxY) {
-            y = Math.max(0, Math.min(maxY, y));
-            if ((y == 0 && logoVelocityY < 0) || (y == maxY && logoVelocityY > 0)) logoVelocityY = -logoVelocityY * 0.58f;
-        }
-        // Stronger damping prevents repeated edge impacts from looking like suction.
-        logoVelocityX *= 0.965f;
-        logoVelocityY *= 0.965f;
-        logoView.setX(x);
-        logoView.setY(y);
+        logoVelocityX *= 0.965f; logoVelocityY *= 0.965f;
+        logoView.setX(Math.max(0, Math.min(maxX, x))); logoView.setY(Math.max(0, Math.min(maxY, y)));
+        if (hitX || hitY) logoAngularVelocity += (hitX ? logoVelocityY : -logoVelocityX) * 0.035f;
         logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
         logoAngularVelocity *= 0.94f;
         AndroidUtilities.runOnUIThread(logoPhysicsRunnable, 16);
     }
-
     private void checkContinueText() {
         LocaleController.LocaleInfo englishInfo = null;
         LocaleController.LocaleInfo systemInfo = null;
