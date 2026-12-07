@@ -303,7 +303,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         TextureView textureView = new TextureView(context);
         textureView.setOpaque(false);
-        textureView.setBackgroundColor(Color.TRANSPARENT);
+        // TextureView does not support background drawables or background colors.
+        // The parent container provides the screen background.
         logoView = textureView;
         frameLayout2.setClipChildren(false);
         frameLayout2.setClipToPadding(false);
