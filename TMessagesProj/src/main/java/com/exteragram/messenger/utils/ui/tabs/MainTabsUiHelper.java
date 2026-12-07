@@ -51,7 +51,7 @@ public final class MainTabsUiHelper {
     private static final float FLOATING_BACKGROUND_INSET_DP = DialogsActivity.MAIN_TABS_MARGIN - 0.334f;
     private static final int FLOATING_TABS_FAB_OFFSET_DP = DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN;
     private static final int FLOATING_TAB_HEIGHT_DP = DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS - FLOATING_TABS_INNER_PADDING_DP * 2;
-    private static final int FLOATING_TAB_ICON_TOP_DP = 5;
+    private static final int FLOATING_TAB_ICON_TOP_DP = 6;
     private static final int FLOATING_TAB_PADDING_DP = 19;
     private static final int FLOATING_TAB_ICON_ONLY_PADDING_DP = 24;
     private static final int MAIN_TAB_ICON_SIZE_DP = 24;
