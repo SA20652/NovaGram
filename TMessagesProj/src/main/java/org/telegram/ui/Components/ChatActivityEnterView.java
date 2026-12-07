@@ -2771,7 +2771,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-                final int height = Math.max(dp(48), getMeasuredHeight());
+                final int height = Math.max(dp(52), getMeasuredHeight());
                 if (animatorInputFieldHeight.getFactor() > 0) {
                     final float toHeight = animatorInputFieldHeight.getToFactor();
                     if (Math.abs(toHeight - height) > 1f) {
@@ -2811,7 +2811,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         };
         frameLayout.setClipChildren(false);
-        textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, DEFAULT_HEIGHT, 0));
+        frameLayout.setBackground(Theme.createRoundRectDrawable(dp(22), Theme.getColor(Theme.key_chat_messagePanelBackground, resourcesProvider)));
+        textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, dp(6), 0, DEFAULT_HEIGHT + dp(6), 0));
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context, 32, ChatInputIconUiHelper.getStaticIcons());
         emojiButton.setContentDescription(getString(R.string.AccDescrEmojiButton));
@@ -6335,7 +6336,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         messageEditText.setMaxLines(10);
         messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         messageEditText.setGravity(Gravity.BOTTOM);
-        messageEditText.setPadding(dp(2), dp(11), dp(2), dp(11));
+        messageEditText.setPadding(dp(4), dp(12), dp(4), dp(12));
         messageEditText.setBackgroundDrawable(null);
         ThemeBind.textColor(messageEditText, Theme.key_chat_messagePanelText, resourcesProvider);
         ThemeBind.linkTextColor(messageEditText, Theme.key_chat_messageLinkOut, resourcesProvider);
