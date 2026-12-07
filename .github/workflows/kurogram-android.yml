@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kurogram-apk-\${{ github.ref }}
+  group: kurogram-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -56,12 +56,12 @@ jobs:
 
       - name: Configure private build files
         env:
-          APP_ID: \${{ secrets.TG_APP_ID }}
-          APP_HASH: \${{ secrets.TG_APP_HASH }}
-          KEYSTORE_BASE64: \${{ secrets.KEYSTORE_BASE64 }}
-          SIGNING_KEY_STORE_PASSWORD: \${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: \${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: \${{ secrets.SIGNING_KEY_PASSWORD }}
+          APP_ID: ${{ secrets.TG_APP_ID }}
+          APP_HASH: ${{ secrets.TG_APP_HASH }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$APP_ID" || { echo "::error::Missing APP_ID repository secret."; exit 1; }
@@ -79,7 +79,44 @@ jobs:
             printf 'SIGNING_KEY_PASSWORD = %s\n' "$SIGNING_KEY_PASSWORD"
           } > API_KEYS
           mkdir -p TMessagesProj/config
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/KuroGram.jks
+          python - <<'PY'
+          import base64
+          import binascii
+          import os
+          import sys
+
+          raw = os.environ["KEYSTORE_BASE64"]
+          compact = "".join(raw.split())
+          try:
+              encoded = compact.encode("ascii")
+          except UnicodeEncodeError:
+              encoded = compact.encode("ascii", errors="replace")
+
+          allowed = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
+          invalid_positions = [i for i, ch in enumerate(encoded) if ch not in allowed]
+          padding = len(encoded) - len(encoded.rstrip(b"="))
+          print(
+              "Keystore Base64 diagnostics: "
+              f"characters={len(raw)}, whitespace={len(raw) - len(compact)}, "
+              f"invalid_characters={len(invalid_positions)}, "
+              f"length_mod_4={len(encoded) % 4}, padding_characters={padding}"
+          )
+          if invalid_positions:
+              print("Invalid character positions (0-based, first 10): " +
+                    ", ".join(map(str, invalid_positions[:10])))
+              sys.exit("Keystore Base64 contains characters outside the Base64 alphabet.")
+
+          try:
+              decoded = base64.b64decode(encoded, validate=True)
+          except (binascii.Error, ValueError) as exc:
+              sys.exit(f"Keystore Base64 validation failed: {exc}")
+
+          if not decoded:
+              sys.exit("Keystore Base64 decoded to an empty file.")
+          with open("TMessagesProj/config/KuroGram.jks", "wb") as keystore:
+              keystore.write(decoded)
+          print(f"Keystore Base64 decoded successfully ({len(decoded)} bytes).")
+          PY
 
       - name: Build universal release APK
         run: ./gradlew --no-daemon --stacktrace :TMessagesProj:assembleFullAfatRelease
@@ -87,7 +124,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: KuroGram-release-\${{ github.sha }}
+          name: KuroGram-release-${{ github.sha }}
           path: TMessagesProj/build/outputs/apk/full/afat/release/*.apk
           if-no-files-found: error
           retention-days: 14
