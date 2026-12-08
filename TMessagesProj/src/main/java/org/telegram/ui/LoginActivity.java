@@ -775,7 +775,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         floatingButton.setButtonVisible(doneButtonVisible[DONE_TYPE_FLOATING], false);
         floatingAutoAnimator = VerticalPositionAutoAnimator.attach(floatingButton);
         sizeNotifierFrameLayout.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParamsBig());
-        floatingButton.setOnClickListener(view -> onDoneButtonPressed());
+        floatingButton.setOnClickListener(view -> {
+            if (activityMode == MODE_LOGIN && currentViewNum == VIEW_PHONE_INPUT) {
+                showLoginMethodDialog();
+            } else {
+                onDoneButtonPressed();
+            }
+        });
         floatingAutoAnimator.addUpdateListener((animation, value, velocity) -> {
             if (phoneNumberConfirmView != null) {
                 phoneNumberConfirmView.updateFabPosition();
@@ -9313,6 +9319,26 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private ItemOptions loginOptionsMenu;
     private ActionBarMenuSubItem loginOptionsProxyItem;
     private ProxyDrawable loginOptionsProxyDrawable;
+
+    private void showLoginMethodDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Выберите способ входа")
+                .setItems(new CharSequence[]{"По номеру телефона", "По QR-коду или ссылке"}, (dialog, which) -> {
+                    if (which == 0) {
+                        onDoneButtonPressed();
+                    } else if (which == 1) {
+                        proxyButtonView.clearAnimation();
+                        proxyButtonView.animate().cancel();
+                        proxyButtonView.setVisibility(View.GONE);
+                        setPage(VIEW_QR_CODE_LOGIN, true, null, false);
+                    }
+                })
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .show();
+    }
 
     private void showLoginOptionsMenu() {
         if (proxyButtonView == null || getContext() == null) {
