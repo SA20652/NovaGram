@@ -700,6 +700,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        // LiquidHeader: reserve the title width before the first measure pass.
+        if (avatarImageView != null && avatarImageView.getVisibility() != GONE) {
+            avatarImageView.setVisibility(GONE);
+        }
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? avatarSizeInDp + 12 : 0) + 16);
         final int avatarSize = ChatHeaderUiHelper.getAvatarSizePx(avatarSizeInDp);
