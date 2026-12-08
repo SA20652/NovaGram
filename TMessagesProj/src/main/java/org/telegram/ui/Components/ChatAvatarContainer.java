@@ -99,6 +99,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private ChatActivity parentFragment;
     private StatusDrawable[] statusDrawables = new StatusDrawable[6];
     private AvatarDrawable avatarDrawable = new AvatarDrawable();
+    private BackupImageView liquidRightAvatar;
+    private static final String LIQUID_HEADER_AVATAR_TAG = "kurogram_liquid_header_avatar";
     private int currentAccount = UserConfig.selectedAccount;
     private boolean occupyStatusBar = true;
     private int leftPadding = dp(8);
@@ -877,6 +879,90 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (subtitleTextLargerCopyView != null) {
             subtitleTextLargerCopyView.layout(l, subtitleTop, l + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
         }
+      
+    /**
+     * Native Java port of the LiquidHeader plugin's core layout behavior.
+     * Keeps the chat title centered in the glass pill and mirrors the chat avatar
+     * into the right-hand glass menu slot.
+     */
+    private void applyLiquidHeaderLayout() {
+        if (!(getParent() instanceof ActionBar) || parentFragment == null) {
+            return;
+        }
+        ActionBar actionBar = (ActionBar) getParent();
+        if (!actionBar.isLaidOut() || actionBar.getMeasuredWidth() <= 0) {
+            return;
+        }
+
+        // The original left avatar is intentionally hidden; the title gets the full pill width.
+        if (avatarImageView != null && avatarImageView.getVisibility() != GONE) {
+            avatarImageView.setVisibility(GONE);
+        }
+
+        final int actionBarWidth = actionBar.getMeasuredWidth();
+        final int pillCenterX = actionBarWidth / 2;
+        final int maxTextWidth = Math.max(0, actionBarWidth - dp(160));
+
+        titleTextView.setGravity(Gravity.LEFT);
+        int titleWidth = Math.min(titleTextView.getMeasuredWidth(), maxTextWidth);
+        int titleLeft = pillCenterX - titleWidth / 2;
+        if (titleWidth > 0) {
+            titleTextView.layout(titleLeft, titleTextView.getTop(),
+                titleLeft + titleTextView.getMeasuredWidth(), titleTextView.getBottom());
+        }
+
+        View subtitle = getSubtitleTextView();
+        if (subtitle != null && subtitle.getVisibility() == VISIBLE) {
+            if (subtitle instanceof SimpleTextView) {
+                ((SimpleTextView) subtitle).setGravity(Gravity.LEFT);
+            }
+            int subtitleWidth = Math.min(subtitle.getMeasuredWidth(), maxTextWidth);
+            int subtitleLeft = pillCenterX - subtitleWidth / 2;
+            if (subtitleWidth > 0) {
+                subtitle.layout(subtitleLeft, subtitle.getTop(),
+                    subtitleLeft + subtitle.getMeasuredWidth(), subtitle.getBottom());
+            }
+        }
+
+        if (liquidRightAvatar == null) {
+            liquidRightAvatar = new BackupImageView(actionBar.getContext());
+            liquidRightAvatar.setTag(LIQUID_HEADER_AVATAR_TAG);
+            liquidRightAvatar.setRoundRadius(dp(21));
+            liquidRightAvatar.setContentDescription(getString(R.string.AccDescrProfilePicture));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.LEFT);
+            actionBar.addView(liquidRightAvatar, lp);
+            liquidRightAvatar.setOnClickListener(v -> {
+                if (parentFragment != null) {
+                    parentFragment.openProfileActivity();
+                }
+            });
+        }
+
+        // Keep Saved Messages and special avatar types identical to the source avatar.
+        TLRPC.User user = parentFragment.getCurrentUser();
+        TLRPC.Chat chat = parentFragment.getCurrentChat();
+        if (user != null) {
+            liquidRightAvatar.setForUserOrChat(user, avatarDrawable);
+        } else if (chat != null) {
+            liquidRightAvatar.setForUserOrChat(chat, avatarDrawable);
+        } else {
+            liquidRightAvatar.setImage(null, null, avatarDrawable, null);
+        }
+
+        int size = dp(42);
+        int centerX = actionBarWidth - dp(29);
+        int centerY = actionBar.getMeasuredHeight() - (ActionBar.getCurrentActionBarHeight() / 2);
+        FrameLayout.LayoutParams avatarLp = (FrameLayout.LayoutParams) liquidRightAvatar.getLayoutParams();
+        avatarLp.width = size;
+        avatarLp.height = size;
+        avatarLp.gravity = Gravity.TOP | Gravity.LEFT;
+        avatarLp.leftMargin = centerX - size / 2;
+        avatarLp.topMargin = centerY - size / 2;
+        liquidRightAvatar.setLayoutParams(avatarLp);
+        liquidRightAvatar.setVisibility(VISIBLE);
+        liquidRightAvatar.bringToFront();
+    }
+  applyLiquidHeaderLayout();
     }
 
     public int getGlassPillContentLeft(int pillSize) {
