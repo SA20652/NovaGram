@@ -36,20 +36,20 @@ public class BuildVars {
         return EXTERA_APP_HASH;
     }
 
-    // SafetyNet key for Google Identity SDK, set it to empty to disable
+    // SafetyNet key for Google Identity SDK, set to empty to disable
     public static String SAFETYNET_KEY = "";
     public static String GITHUB_APP_URL = "https://github.com/exteraSquad/exteraGram/releases/latest";
     public static String RELEASES_URL = "https://t.me/exteraReleases";
     public static String GOOGLE_AUTH_CLIENT_ID = "760348033671-81kmi3pi84p11ub8hp9a1funsv0rn2p9.apps.googleusercontent.com";
 
-    // You can use this flag to disable Google Play Billing (If you're making fork and want it to be in Google Play)
-    public static boolean IS_BILLING_UNAVAILABLE = PM_BUILD;
+    // This fork uses manual phone-number login until Firebase PNV is configured and verified.
+    public static boolean SUPPORTS_FPNV = false;
 
     // works only on official app ids, disable on your forks
     public static boolean SUPPORTS_PASSKEYS = Build.VERSION.SDK_INT >= 34;
     // the second main tab: News, or Contacts as before them
 
-    public static boolean SUPPORTS_FPNV = true;
+    public static boolean IS_BILLING_UNAVAILABLE = PM_BUILD;
 
     static {
         BUILD_VERSION = BuildConfig.VERSION_CODE;
