@@ -3252,8 +3252,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             // Watch the actual progress request, not nextPressed: other login callbacks may
             // change nextPressed while this network request is still pending.
             AndroidUtilities.runOnUIThread(() -> {
-                if (requestGeneration == phoneRequestGeneration && currentViewNum == VIEW_PHONE_INPUT
-                        && progressRequestId == reqId) {
+                if (requestGeneration == phoneRequestGeneration && currentViewNum == VIEW_PHONE_INPUT) {
                     FileLog.e("KuroGram login: sendCode watchdog expired, requestId=" + reqId
                             + ", nextPressed=" + nextPressed);
                     nextPressed = false;
