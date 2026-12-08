@@ -19,7 +19,8 @@ public abstract class CustomPopupMenu {
 
     public CustomPopupMenu(Context context, Theme.ResourcesProvider resourcesProvider, boolean containsSwipeBack) {
         popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert2, resourcesProvider, containsSwipeBack ? ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK : 0);
-        popupLayout.setAnimationEnabled(false);
+        popupLayout.setAnimationEnabled(true);
+        popupLayout.setCascadeEnabled(true);
         popupLayout.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
                 if (popupWindow != null && popupWindow.isShowing()) {
@@ -41,9 +42,10 @@ public abstract class CustomPopupMenu {
         onCreate(popupLayout);
 
         popupWindow = new ActionBarPopupWindow(popupLayout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
-        popupWindow.setAnimationEnabled(false);
+        popupWindow.setAnimationEnabled(true);
         popupWindow.setAnimationStyle(R.style.PopupContextAnimation2);
         popupWindow.setOutsideTouchable(true);
+        popupWindow.setElevation(AndroidUtilities.dp(12));
         popupWindow.setClippingEnabled(true);
         popupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
         popupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
