@@ -641,6 +641,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     private ActionBarPopupWindow.ActionBarPopupWindowLayout sendPopupLayout;
     private ImageView cancelBotButton;
     private ChatActivityEnterViewAnimatedIconView emojiButton;
+    private BackupImageView profileAvatarDock;
     private ImageView deleteRichDraftButton;
     @Nullable
     private ImageView expandStickersButton;
@@ -2813,6 +2814,17 @@ public class ChatActivityEnterView extends FrameLayout implements
         frameLayout.setClipChildren(false);
         frameLayout.setBackground(Theme.createRoundRectDrawable(dp(24), Theme.getColor(Theme.key_chat_messagePanelBackground, resourcesProvider)));
         textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, dp(8), 0, DEFAULT_HEIGHT + dp(8), 0));
+        // Profile photo at the right edge of the message dock, outside the text pill.
+        profileAvatarDock = new BackupImageView(context);
+        profileAvatarDock.setRoundRadius(dp(16));
+        profileAvatarDock.setContentDescription(getString(R.string.AccDescrProfilePicture));
+        TLRPC.User dockUser = UserConfig.getInstance(currentAccount).getCurrentUser();
+        if (dockUser != null) {
+            profileAvatarDock.setForUserOrChat(dockUser, new AvatarDrawable());
+        }
+        textFieldContainer.addView(profileAvatarDock,
+                LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context, 32, ChatInputIconUiHelper.getStaticIcons());
         emojiButton.setContentDescription(getString(R.string.AccDescrEmojiButton));
