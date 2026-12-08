@@ -3097,7 +3097,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == edit_info) {
                     presentFragment(new UserInfoActivity());
                 } else if (id == kuro_custom_profile) {
-                    com.exteragram.messenger.profilecolor.KurogramCustomProfile.showEditor(getContext(), currentAccount, this::updateColors);
+                    com.exteragram.messenger.profilecolor.KurogramCustomProfile.showEditor(getContext(), currentAccount, this::updatedPeerColor);
                 } else if (id == edit_color) {
 //                    if (!getUserConfig().isPremium()) {
 //                        showDialog(new PremiumFeatureBottomSheet(ProfileActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
