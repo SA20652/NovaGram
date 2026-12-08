@@ -3159,7 +3159,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 if (error == null && response == null) {
                     FileLog.e("KuroGram login: sendCode returned an empty response");
                     needHideProgress(false);
-                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "Сервер не вернул ответ на запрос отправки кода. Проверь подключение и повтори попытку.");
                     return;
                 }
                 if (error == null) {
