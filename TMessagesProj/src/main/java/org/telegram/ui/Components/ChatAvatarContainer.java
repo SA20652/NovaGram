@@ -884,6 +884,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             subtitleTextLargerCopyView.layout(l, subtitleTop, l + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
         }
       
+        applyLiquidHeaderLayout();
+    }
+
     /**
      * Native Java port of the LiquidHeader plugin's core layout behavior.
      * Keeps the chat title centered in the glass pill and mirrors the chat avatar
@@ -965,8 +968,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         liquidRightAvatar.setLayoutParams(avatarLp);
         liquidRightAvatar.setVisibility(VISIBLE);
         liquidRightAvatar.bringToFront();
-    }
-  applyLiquidHeaderLayout();
     }
 
     public int getGlassPillContentLeft(int pillSize) {
