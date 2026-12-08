@@ -131,6 +131,18 @@ public class BackDrawable extends Drawable {
 
         canvas.save();
         canvas.translate(getIntrinsicWidth() / 2f, getIntrinsicHeight() / 2f);
+        // iOS-style back chevron for the idle back state; retain the native close animation.
+        if (!alwaysClose && currentRotation <= 0.05f && finalRotation <= 0.05f) {
+            if (arrowRotation != 0) {
+                canvas.rotate(arrowRotation);
+            }
+            float tipX = -AndroidUtilities.dp(6.5f);
+            float armY = AndroidUtilities.dp(6.5f);
+            canvas.drawLine(tipX, 0, 0, -armY, paint);
+            canvas.drawLine(tipX, 0, 0, armY, paint);
+            canvas.restore();
+            return;
+        }
         if (arrowRotation != 0) {
             canvas.rotate(arrowRotation);
         }
