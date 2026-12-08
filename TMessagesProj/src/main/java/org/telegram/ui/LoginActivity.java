@@ -3253,23 +3253,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             requestIdHolder[0] = reqId;
             needShowProgress(reqId);
-            // Watch the actual progress request, not nextPressed: other login callbacks may
-            // change nextPressed while this network request is still pending.
-            AndroidUtilities.runOnUIThread(() -> {
-                if (requestGeneration == phoneRequestGeneration && currentViewNum == VIEW_PHONE_INPUT
-                        && progressRequestId == reqId) {
-                    FileLog.e("KuroGram login: sendCode watchdog expired, requestId=" + reqId
-                            + ", nextPressed=" + nextPressed);
-                    nextPressed = false;
-                    phoneRequestGeneration++;
-                    if (reqId != 0) {
-                        ConnectionsManager.getInstance(currentAccount).cancelRequest(reqId, true);
-                    }
-                    needHideProgress(false);
-                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
-                            "Не удалось получить ответ от сервера за 20 секунд. Проверь интернет и попробуй ещё раз.");
-                }
-            }, 20000);
+            // Let ConnectionsManager handle request retries, datacenter migration and
+            // transport timeouts. A shorter UI watchdog can cancel a valid login request
+            // while the network layer is still recovering.
         }
 
         private boolean numberFilled;
