@@ -242,6 +242,19 @@ public class QrCodeLoginView extends SlideView {
             invalidate();
         }
 
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            // The login token can arrive before this view is measured. Retry QR
+            // generation as soon as the view receives its real dimensions.
+            if (w > 0 && h > 0 && !TextUtils.isEmpty(link)
+                    && (!TextUtils.equals(link, hadLink) || hadWidth == null || hadHeight == null
+                    || hadWidth != w || hadHeight != h)) {
+                final String requestedLink = link;
+                Utilities.themeQueue.postRunnable(() -> prepareContent(w, h, requestedLink));
+            }
+        }
+
         private void prepareContent(int w, int h, String requestedLink) {
             if (w == 0 || h == 0) {
                 return;
