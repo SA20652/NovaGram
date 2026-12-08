@@ -3157,7 +3157,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
+            FileLog.d("KuroGram login: starting sendCode, apiId=" + BuildVars.getExteraAppId()
+                    + ", appHashConfigured=" + !TextUtils.isEmpty(BuildVars.getExteraAppHash()));
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                FileLog.d("KuroGram login: sendCode callback, requestId=" + reqId
+                        + ", response=" + (response == null ? "null" : response.getClass().getSimpleName())
+                        + ", errorCode=" + (error == null ? "none" : error.code)
+                        + ", errorText=" + (error == null || error.text == null ? "none" : error.text));
                 if (requestGeneration != phoneRequestGeneration) {
                     return;
                 }
@@ -3241,17 +3247,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 needHideProgress(false);
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             needShowProgress(reqId);
-            // A stalled transport must never leave the phone-entry screen spinning forever.
+            // Watch the actual progress request, not nextPressed: other login callbacks may
+            // change nextPressed while this network request is still pending.
             AndroidUtilities.runOnUIThread(() -> {
-                if (requestGeneration == phoneRequestGeneration && nextPressed) {
-                    FileLog.e("KuroGram login: sendCode timed out, requestId=" + reqId);
+                if (requestGeneration == phoneRequestGeneration && currentViewNum == VIEW_PHONE_INPUT
+                        && progressRequestId == reqId) {
+                    FileLog.e("KuroGram login: sendCode watchdog expired, requestId=" + reqId
+                            + ", nextPressed=" + nextPressed);
                     nextPressed = false;
                     phoneRequestGeneration++;
                     if (reqId != 0) {
                         ConnectionsManager.getInstance(currentAccount).cancelRequest(reqId, true);
                     }
                     needHideProgress(false);
-                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
+                            "Не удалось получить ответ от сервера за 20 секунд. Проверь интернет и попробуй ещё раз.");
                 }
             }, 20000);
         }
