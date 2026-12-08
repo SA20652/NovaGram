@@ -3236,7 +3236,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("FloodWait", R.string.FloodWait));
                         } else if (error.code == -1000) {
                             FileLog.e("KuroGram login: sendCode transport/internal failure, code=" + error.code + ", text=" + error.text);
-                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                            String diagnostic = !TextUtils.isEmpty(error.text)
+                                    ? error.text
+                                    : "Внутренняя ошибка сетевого соединения. Сервер не сообщил подробную причину.";
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
+                                    "Не удалось выполнить вход.\nПричина: " + diagnostic + "\nКод ошибки: " + error.code);
                         } else {
                             FileLog.e("KuroGram login: sendCode failed, code=" + error.code + ", text=" + error.text);
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
