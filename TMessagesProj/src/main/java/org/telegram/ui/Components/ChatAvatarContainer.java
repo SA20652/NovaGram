@@ -932,8 +932,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.LEFT);
             actionBar.addView(liquidRightAvatar, lp);
             liquidRightAvatar.setOnClickListener(v -> {
-                if (parentFragment != null) {
-                    parentFragment.openProfileActivity();
+                if (avatarImageView != null) {
+                    avatarImageView.performClick();
                 }
             });
         }
