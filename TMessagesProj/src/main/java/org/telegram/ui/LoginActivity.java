@@ -3230,9 +3230,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }
                     }
                 }
-                if (!isRequestingFirebaseSms) {
-                    needHideProgress(false);
-                }
+                // Firebase SMS auto-detection is independent of the sendCode network request.
+                // Never keep the login progress indicator visible while waiting for it.
+                needHideProgress(false);
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             needShowProgress(reqId);
             // A stalled transport must never leave the phone-entry screen spinning forever.
