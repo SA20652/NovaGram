@@ -3245,6 +3245,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             FileLog.e("KuroGram login: sendCode failed, code=" + error.code + ", text=" + error.text);
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
                         }
+                    } else {
+                        FileLog.e("KuroGram login: sendCode failed without an error description, code=" + error.code);
+                        needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
+                                "Не удалось отправить запрос на вход (код ошибки " + error.code + "). Попробуй ещё раз.");
                     }
                 }
                 // Firebase SMS auto-detection is independent of the sendCode network request.
@@ -3253,9 +3257,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             requestIdHolder[0] = reqId;
             needShowProgress(reqId);
-            // Let ConnectionsManager handle request retries, datacenter migration and
-            // transport timeouts. A shorter UI watchdog can cancel a valid login request
-            // while the network layer is still recovering.
+            // Do not cancel a request that may still be recovering at the transport layer.
+            // However, never leave the user on an endless spinner: after 60 seconds expose
+            // a retry path. A late callback is still accepted unless a newer request starts.
+            AndroidUtilities.runOnUIThread(() -> {
+                if (requestGeneration == phoneRequestGeneration
+                        && currentViewNum == VIEW_PHONE_INPUT
+                        && progressRequestId == reqId) {
+                    FileLog.e("KuroGram login: sendCode UI timeout, requestId=" + reqId);
+                    nextPressed = false;
+                    needHideProgress(false);
+                    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
+                            "Сервер долго не отвечает. Проверь подключение и попробуй отправить запрос ещё раз.");
+                }
+            }, 60000);
         }
 
         private boolean numberFilled;
