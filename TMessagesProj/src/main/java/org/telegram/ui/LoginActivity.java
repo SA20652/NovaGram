@@ -3159,8 +3159,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
             FileLog.d("KuroGram login: starting sendCode, apiId=" + BuildVars.getExteraAppId()
                     + ", appHashConfigured=" + !TextUtils.isEmpty(BuildVars.getExteraAppHash()));
+            final int[] requestIdHolder = new int[1];
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                FileLog.d("KuroGram login: sendCode callback, requestId=" + reqId
+                FileLog.d("KuroGram login: sendCode callback, requestId=" + requestIdHolder[0]
                         + ", response=" + (response == null ? "null" : response.getClass().getSimpleName())
                         + ", errorCode=" + (error == null ? "none" : error.code)
                         + ", errorText=" + (error == null || error.text == null ? "none" : error.text));
@@ -3246,6 +3247,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 // Never keep the login progress indicator visible while waiting for it.
                 needHideProgress(false);
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+            requestIdHolder[0] = reqId;
             needShowProgress(reqId);
             // Watch the actual progress request, not nextPressed: other login callbacks may
             // change nextPressed while this network request is still pending.
