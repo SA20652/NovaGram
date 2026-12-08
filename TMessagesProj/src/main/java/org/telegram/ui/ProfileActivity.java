@@ -678,6 +678,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int gift_premium = 38;
     private final static int channel_stories = 39;
     private final static int edit_color = 40;
+    private final static int kuro_custom_profile = 45;
     private final static int edit_profile = 41;
     private final static int copy_link_profile = 42;
     private final static int set_username = 43;
@@ -3095,6 +3096,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 } else if (id == edit_info) {
                     presentFragment(new UserInfoActivity());
+                } else if (id == kuro_custom_profile) {
+                    com.exteragram.messenger.profilecolor.KurogramCustomProfile.showEditor(getContext(), currentAccount, this::updateColors);
                 } else if (id == edit_color) {
 //                    if (!getUserConfig().isPremium()) {
 //                        showDialog(new PremiumFeatureBottomSheet(ProfileActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
@@ -12900,7 +12903,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
         }
         if (nameTextView != null) {
-            nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
+            int profileTitleColor = ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue);
+            int localProfileAccent = myProfile ? com.exteragram.messenger.profilecolor.KurogramCustomProfile.getAccent(currentAccount) : Color.TRANSPARENT;
+            nameTextView.setTextColor(localProfileAccent != Color.TRANSPARENT ? ColorUtils.blendARGB(profileTitleColor, localProfileAccent, 0.72f) : profileTitleColor);
         }
         if (autoDeletePopupWrapper != null && autoDeletePopupWrapper.textView != null) {
             autoDeletePopupWrapper.textView.invalidate();
@@ -13041,6 +13046,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 updateEditColorIcon();
+                if (myProfile) {
+                    otherItem.addSubItem(kuro_custom_profile, R.drawable.menu_profile_colors, "Оформить профиль");
+                }
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
