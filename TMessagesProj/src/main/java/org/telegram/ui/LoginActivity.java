@@ -3249,8 +3249,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
             requestIdHolder[0] = reqId;
             needShowProgress(reqId);
-            // Watch the actual progress request, not nextPressed: other login callbacks may
-            // change nextPressed while this network request is still pending.
+            // Watch this login attempt even if another callback replaces progressRequestId.
+            // The generation and page checks below prevent an old timeout from affecting a new attempt.
             AndroidUtilities.runOnUIThread(() -> {
                 if (requestGeneration == phoneRequestGeneration && currentViewNum == VIEW_PHONE_INPUT) {
                     FileLog.e("KuroGram login: sendCode watchdog expired, requestId=" + reqId
