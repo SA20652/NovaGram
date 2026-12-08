@@ -691,11 +691,29 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         View[] obstacles = { startMessagingButton, physicsLockView, themeFrameLayout };
         for (View obstacle : obstacles) {
             if (isLogoCollidingWith(obstacle, x, y)) {
-                int[] p = new int[2], o = new int[2]; frameLayout2.getLocationOnScreen(p); obstacle.getLocationOnScreen(o);
-                float dx = p[0] + x + logoView.getWidth() / 2f - o[0] - obstacle.getWidth() / 2f;
-                float dy = p[1] + y + logoView.getHeight() / 2f - o[1] - obstacle.getHeight() / 2f;
-                if (Math.abs(dx) > Math.abs(dy)) { x = oldX; logoVelocityX = -logoVelocityX * 0.72f; hitX = true; }
-                else { y = oldY; logoVelocityY = -logoVelocityY * 0.72f; hitY = true; }
+                int[] p = new int[2], o = new int[2];
+                frameLayout2.getLocationOnScreen(p);
+                obstacle.getLocationOnScreen(o);
+                float logoLeft = p[0] + x;
+                float logoTop = p[1] + y;
+                float overlapX = Math.min(logoLeft + logoView.getWidth(), o[0] + obstacle.getWidth())
+                        - Math.max(logoLeft, o[0]);
+                float overlapY = Math.min(logoTop + logoView.getHeight(), o[1] + obstacle.getHeight())
+                        - Math.max(logoTop, o[1]);
+                // Resolve against the nearest edge of the obstacle's full measured bounds.
+                if (overlapX < overlapY) {
+                    x = logoLeft + logoView.getWidth() / 2f < o[0] + obstacle.getWidth() / 2f
+                            ? o[0] - p[0] - logoView.getWidth()
+                            : o[0] + obstacle.getWidth() - p[0];
+                    logoVelocityX = -logoVelocityX * 0.72f;
+                    hitX = true;
+                } else {
+                    y = logoTop + logoView.getHeight() / 2f < o[1] + obstacle.getHeight() / 2f
+                            ? o[1] - p[1] - logoView.getHeight()
+                            : o[1] + obstacle.getHeight() - p[1];
+                    logoVelocityY = -logoVelocityY * 0.72f;
+                    hitY = true;
+                }
             }
         }
         logoVelocityX *= 0.965f; logoVelocityY *= 0.965f;
