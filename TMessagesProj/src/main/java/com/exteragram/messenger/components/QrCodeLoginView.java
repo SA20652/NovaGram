@@ -18,6 +18,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -33,6 +35,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.google.zxing.EncodeHintType;
 import org.telegram.messenger.TelegramQRCodeWriter;
@@ -57,6 +60,8 @@ public class QrCodeLoginView extends SlideView {
     private final TextView titleView;
     private final TextView subtitleView;
     private final QrRenderView qrRenderView;
+    private final TextView copyLinkView;
+    private String currentLoginLink;
 
     public QrCodeLoginView(Context context) {
         super(context);
@@ -80,7 +85,27 @@ public class QrCodeLoginView extends SlideView {
         addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 8, 12, 0));
 
         qrRenderView = new QrRenderView(context);
-        addView(qrRenderView, LayoutHelper.createLinear(280, 280, Gravity.CENTER_HORIZONTAL, 30, 30, 30, 30));
+        addView(qrRenderView, LayoutHelper.createLinear(280, 280, Gravity.CENTER_HORIZONTAL, 30, 30, 30, 12));
+
+        copyLinkView = new TextView(context);
+        copyLinkView.setText("Скопировать ссылку");
+        copyLinkView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        copyLinkView.setTypeface(AndroidUtilities.bold());
+        copyLinkView.setGravity(Gravity.CENTER);
+        copyLinkView.setPadding(dp(18), dp(12), dp(18), dp(12));
+        copyLinkView.setVisibility(View.GONE);
+        copyLinkView.setOnClickListener(v -> {
+            if (TextUtils.isEmpty(currentLoginLink)) {
+                Toast.makeText(getContext(), "Ссылка ещё создаётся", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Ссылка для входа в Telegram", currentLoginLink));
+                Toast.makeText(getContext(), "Ссылка скопирована", Toast.LENGTH_SHORT).show();
+            }
+        });
+        addView(copyLinkView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 24, 0, 24, 12));
     }
 
     @Override
@@ -94,6 +119,8 @@ public class QrCodeLoginView extends SlideView {
     }
 
     public void setData(String link) {
+        currentLoginLink = link;
+        copyLinkView.setVisibility(TextUtils.isEmpty(link) ? View.GONE : View.VISIBLE);
         qrRenderView.setData(link);
     }
 
@@ -102,6 +129,8 @@ public class QrCodeLoginView extends SlideView {
     }
 
     public void clear(boolean showLoading) {
+        currentLoginLink = null;
+        copyLinkView.setVisibility(View.GONE);
         qrRenderView.clear(showLoading);
     }
 
@@ -109,6 +138,7 @@ public class QrCodeLoginView extends SlideView {
     public void updateColors() {
         titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
+        copyLinkView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
         qrRenderView.updateColors();
     }
 
