@@ -3157,10 +3157,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
+            ConnectionsManager connectionsManager = ConnectionsManager.getInstance(currentAccount);
+            // Refresh Android's active network state immediately before login.
+            // This does not send an additional auth/SMS request.
+            connectionsManager.checkConnection();
+            int connectionStateBeforeRequest = connectionsManager.getConnectionState();
             FileLog.d("KuroGram login: starting sendCode, apiId=" + BuildVars.getExteraAppId()
-                    + ", appHashConfigured=" + !TextUtils.isEmpty(BuildVars.getExteraAppHash()));
+                    + ", appHashConfigured=" + !TextUtils.isEmpty(BuildVars.getExteraAppHash())
+                    + ", connectionState=" + connectionStateBeforeRequest);
             final int[] requestIdHolder = new int[1];
-            int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            int reqId = connectionsManager.sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 FileLog.d("KuroGram login: sendCode callback, requestId=" + requestIdHolder[0]
                         + ", response=" + (response == null ? "null" : response.getClass().getSimpleName())
                         + ", errorCode=" + (error == null ? "none" : error.code)
@@ -3267,8 +3273,33 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     FileLog.e("KuroGram login: sendCode UI timeout, requestId=" + reqId);
                     nextPressed = false;
                     needHideProgress(false);
+                    int connectionState = connectionsManager.getConnectionState();
+                    String connectionStateText;
+                    switch (connectionState) {
+                        case ConnectionsManager.ConnectionStateConnected:
+                            connectionStateText = "подключение к серверу установлено";
+                            break;
+                        case ConnectionsManager.ConnectionStateConnecting:
+                            connectionStateText = "идёт подключение к серверу";
+                            break;
+                        case ConnectionsManager.ConnectionStateWaitingForNetwork:
+                            connectionStateText = "Android сообщает, что сеть недоступна";
+                            break;
+                        case ConnectionsManager.ConnectionStateConnectingToProxy:
+                            connectionStateText = "идёт подключение через прокси";
+                            break;
+                        case ConnectionsManager.ConnectionStateUpdating:
+                            connectionStateText = "обновляется соединение";
+                            break;
+                        default:
+                            connectionStateText = "состояние соединения неизвестно";
+                            break;
+                    }
+                    FileLog.e("KuroGram login: timeout connectionStateBeforeRequest="
+                            + connectionStateBeforeRequest + ", connectionStateNow=" + connectionState);
                     needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
-                            "Сервер долго не отвечает. Проверь подключение и попробуй отправить запрос ещё раз.");
+                            "Telegram не ответил на запрос входа за 60 секунд. Состояние сети приложения: "
+                                    + connectionStateText + ".");
                 }
             }, 60000);
         }
