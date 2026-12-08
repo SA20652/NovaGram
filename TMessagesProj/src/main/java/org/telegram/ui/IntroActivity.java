@@ -319,7 +319,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         customLogoView.setImageResource(R.drawable.novagram_logo);
         customLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logoView = customLogoView;
-        frameLayout2.addView(customLogoView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+        frameLayout2.addView(customLogoView, LayoutHelper.createFrame(120, 120, Gravity.CENTER));
         customLogoView.setOnTouchListener((view, event) -> {
             if (!logoPhysicsEnabled) {
                 return false;
@@ -340,9 +340,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                         float x = event.getRawX() - parentLocation[0] - logoTouchOffsetX;
                         float y = event.getRawY() - parentLocation[1] - logoTouchOffsetY;
                         float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - view.getWidth());
-                        float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - view.getHeight());
+                        float minY = -dp(68);
+                        float maxY = Math.max(minY, frameContainerView.getHeight() - frameLayout2.getY() - view.getHeight());
                         view.setX(Math.max(0, Math.min(maxX, x)));
-                        view.setY(Math.max(0, Math.min(maxY, y)));
+                        view.setY(Math.max(minY, Math.min(maxY, y)));
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -676,16 +677,17 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         logoLastFrameTime = now;
         float oldX = logoView.getX(), oldY = logoView.getY(), x = oldX, y = oldY;
         float maxX = Math.max(0, frameContainerView.getWidth() - frameLayout2.getX() - logoView.getWidth());
-        float maxY = Math.max(0, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
+        float minY = -dp(68);
+        float maxY = Math.max(minY, frameContainerView.getHeight() - frameLayout2.getY() - logoView.getHeight());
         float ax = logoTiltX * dp(0.48f), ay = -logoTiltY * dp(0.48f);
         if ((x <= 0.5f && ax < 0) || (x >= maxX - 0.5f && ax > 0)) ax = 0;
-        if ((y <= 0.5f && ay < 0) || (y >= maxY - 0.5f && ay > 0)) ay = 0;
+        if ((y <= minY + 0.5f && ay < 0) || (y >= maxY - 0.5f && ay > 0)) ay = 0;
         logoVelocityX = Math.max(-dp(10), Math.min(dp(10), logoVelocityX + ax * dt));
         logoVelocityY = Math.max(-dp(10), Math.min(dp(10), logoVelocityY + ay * dt));
         x += logoVelocityX * dt; y += logoVelocityY * dt;
         boolean hitX = false, hitY = false;
         if (x < 0 || x > maxX) { x = Math.max(0, Math.min(maxX, x)); logoVelocityX = -logoVelocityX * 0.58f; hitX = true; }
-        if (y < 0 || y > maxY) { y = Math.max(0, Math.min(maxY, y)); logoVelocityY = -logoVelocityY * 0.58f; hitY = true; }
+        if (y < minY || y > maxY) { y = Math.max(minY, Math.min(maxY, y)); logoVelocityY = -logoVelocityY * 0.58f; hitY = true; }
         View[] obstacles = { startMessagingButton, physicsLockView, themeFrameLayout };
         for (View obstacle : obstacles) {
             if (isLogoCollidingWith(obstacle, x, y)) {
@@ -697,7 +699,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
         }
         logoVelocityX *= 0.965f; logoVelocityY *= 0.965f;
-        logoView.setX(Math.max(0, Math.min(maxX, x))); logoView.setY(Math.max(0, Math.min(maxY, y)));
+        logoView.setX(Math.max(0, Math.min(maxX, x))); logoView.setY(Math.max(minY, Math.min(maxY, y)));
         if (hitX || hitY) logoAngularVelocity += (hitX ? logoVelocityY : -logoVelocityX) * 0.035f;
         logoView.setRotation(logoView.getRotation() + logoAngularVelocity * dt);
         logoAngularVelocity *= 0.94f;
