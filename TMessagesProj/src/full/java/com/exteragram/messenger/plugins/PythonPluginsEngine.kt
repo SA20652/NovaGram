@@ -599,6 +599,31 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
         }
     }
 
+
+    private fun installBundledPluginsIfNeeded() {
+        val controller = getPluginsController()
+        val bundledPluginIds = listOf("custom_profile", "text_animation")
+        for (pluginId in bundledPluginIds) {
+            val destination = File(controller.pluginsDir, "$pluginId.py")
+            if (!destination.exists()) {
+                try {
+                    ApplicationLoader.applicationContext.assets
+                        .open("builtin_plugins/$pluginId.plugin").use { input ->
+                            destination.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    FileLog.d("Installed bundled plugin $pluginId")
+                } catch (t: Throwable) {
+                    FileLog.e("Failed to install bundled plugin $pluginId", t)
+                    continue
+                }
+            }
+            val enabledKey = PluginsController.PREF_PLUGIN_ENABLED_KEY_PREFIX + pluginId
+            if (destination.exists() && !controller.preferences.contains(enabledKey)) {
+                controller.preferences.edit { putBoolean(enabledKey, true) }
+            }
+        }
+    }
+
     fun loadPlugins(callback: Runnable?) {
         val generation = lifecycleGeneration.get()
         PluginsController.runOnPluginsQueue {
@@ -626,6 +651,8 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
                 }
                 return@runOnPluginsQueue
             }
+
+            installBundledPluginsIfNeeded()
 
             val pluginFiles = getPluginsController().pluginsDir.listFiles { _, name ->
                 name.lowercase().endsWith(".py")

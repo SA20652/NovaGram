@@ -92,6 +92,8 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         setPinnedHeaderVisible(false, false)
     }
 
+    private val builtInPluginIds = setOf("custom_profile", "text_animation")
+
     private val controller: PluginCatalogController
         get() = PluginCatalogController.getInstance(currentAccount)
 
@@ -393,7 +395,8 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
             container.avatarImageView.setImageDrawable(AvatarDrawable().apply { setInfo(repositoryId, getTitle(), null) })
         }
         val category = selectedCategory
-        val count = if (category == null) plugins.size else plugins.count { category in it.categories }
+        val visiblePlugins = plugins.filter { it.pluginId !in builtInPluginIds }
+        val count = if (category == null) visiblePlugins.size else visiblePlugins.count { category in it.categories }
         container.setSubtitle(if (loaded && !refreshing) LocaleController.formatPluralString("PluginCatalogPlugins", count) else getString(R.string.PluginCatalogUpdating))
     }
 
@@ -412,7 +415,7 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         val detailsAvailable = controller.isMetadataAvailable()
         val category = selectedCategory?.takeIf { !searching }
-        val filtered = filterByQuery(sortedPlugins).filter { category == null || category in it.categories }
+        val filtered = filterByQuery(sortedPlugins).filter { it.pluginId !in builtInPluginIds && (category == null || category in it.categories) }
         val visible = if (detailsAvailable) filtered.filter { !it.isPending } else filtered
         val skeletons = if (detailsAvailable && !searching && category == null) min(filtered.count { it.isPending }, MAX_SKELETONS) else 0
         if (visible.isEmpty() && skeletons == 0) {
