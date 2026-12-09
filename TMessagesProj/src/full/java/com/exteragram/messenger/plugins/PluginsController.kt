@@ -225,6 +225,7 @@ class PluginsController private constructor() : PluginsHooks {
         if (!pluginsDir.exists()) {
             SimpliFiles.directory(pluginsDir).create()
         }
+        installBundledKurogramPlugins()
 
         val engines = getEngines().values.toList()
         val loadedEngines = AtomicInteger(0)
@@ -249,6 +250,25 @@ class PluginsController private constructor() : PluginsHooks {
                     FileLog.e("Failed to initialize plugin engine", t)
                     callback.run()
                 }
+            }
+        }
+    }
+
+    private fun installBundledKurogramPlugins() {
+        val context = ApplicationLoader.applicationContext ?: return
+        val bundledPlugins = listOf("text_animation.plugin", "ios_liquid_header.plugin")
+        for (fileName in bundledPlugins) {
+            val target = File(pluginsDir, fileName)
+            if (target.exists()) {
+                continue
+            }
+            try {
+                context.assets.open("kurogram_plugins/$fileName").use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+                FileLog.d("Installed bundled Kurogram plugin: $fileName")
+            } catch (error: Throwable) {
+                FileLog.e("Unable to install bundled Kurogram plugin: $fileName", error)
             }
         }
     }
