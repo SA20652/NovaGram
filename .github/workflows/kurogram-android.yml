@@ -65,7 +65,10 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$APP_ID" || { echo "::error::Missing APP_ID repository secret."; exit 1; }
+          [[ "$APP_ID" =~ ^[0-9]+$ ]] && (( APP_ID > 0 )) || { echo "::error::APP_ID must be a positive decimal integer."; exit 1; }
           test -n "$APP_HASH" || { echo "::error::Missing APP_HASH repository secret."; exit 1; }
+          [[ "$APP_HASH" =~ ^[[:xdigit:]]{32}$ ]] || { echo "::error::APP_HASH must be exactly 32 hexadecimal characters."; exit 1; }
+          echo "Telegram API credentials: APP_ID numeric; APP_HASH format valid (value hidden)."
           test -n "$KEYSTORE_BASE64" || { echo "::error::Add KEYSTORE_BASE64 (base64-encoded KuroGram.jks)."; exit 1; }
           test -n "$SIGNING_KEY_STORE_PASSWORD" || { echo "::error::Missing SIGNING_KEY_STORE_PASSWORD secret."; exit 1; }
           test -n "$SIGNING_KEY_ALIAS" || { echo "::error::Missing SIGNING_KEY_ALIAS secret."; exit 1; }
