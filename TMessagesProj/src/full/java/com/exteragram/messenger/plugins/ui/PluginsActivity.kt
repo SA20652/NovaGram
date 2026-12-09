@@ -190,7 +190,11 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
             return
         }
 
-        val plugins = HashMap(PluginsController.getInstance().plugins)
+        val hiddenBuiltInPluginIds = setOf("custom_profile", "text_animation", "ios_liquid_header")
+        val plugins = HashMap(PluginsController.getInstance().plugins).apply {
+            // These built-in UI integrations are managed from Power Usage settings.
+            keys.removeAll(hiddenBuiltInPluginIds)
+        }
 
         var space = UItem.asSpace(AndroidUtilities.dp(8f))
         space.transparent = true
