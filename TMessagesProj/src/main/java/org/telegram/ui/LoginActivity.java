@@ -3163,8 +3163,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             connectionsManager.cleanup(false);
             connectionsManager.checkConnection();
             int connectionStateBeforeRequest = connectionsManager.getConnectionState();
-            FileLog.d("KuroGram login: starting sendCode, apiId=" + BuildVars.getExteraAppId()
-                    + ", appHashConfigured=" + !TextUtils.isEmpty(BuildVars.getExteraAppHash())
+            FileLog.d("KuroGram login diagnostic: starting sendCode, appIdConfigured="
+                    + (BuildVars.getExteraAppId() > 0) + ", appHashConfigured="
+                    + (!TextUtils.isEmpty(BuildVars.getExteraAppHash()))
                     + ", connectionState=" + connectionStateBeforeRequest);
             final int[] requestIdHolder = new int[1];
             int reqId = connectionsManager.sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -3261,7 +3262,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 // Firebase SMS auto-detection is independent of the sendCode network request.
                 // Never keep the login progress indicator visible while waiting for it.
                 needHideProgress(false);
-            }), ConnectionsManager.RequestFlagDoNotWaitFloodWait | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+            }),
+                    () -> FileLog.d("KuroGram login diagnostic: sendCode quick-ack received, requestId=" + requestIdHolder[0]),
+                    () -> FileLog.d("KuroGram login diagnostic: sendCode written to socket, requestId=" + requestIdHolder[0]),
+                    ConnectionsManager.RequestFlagDoNotWaitFloodWait
+                            | ConnectionsManager.RequestFlagWithoutLogin
+                            | ConnectionsManager.RequestFlagTryDifferentDc
+                            | ConnectionsManager.RequestFlagEnableUnauthorized,
+                    ConnectionsManager.DEFAULT_DATACENTER_ID,
+                    ConnectionsManager.ConnectionTypeGeneric,
+                    true);
             requestIdHolder[0] = reqId;
             needShowProgress(reqId);
             // Do not cancel a request that may still be recovering at the transport layer.
