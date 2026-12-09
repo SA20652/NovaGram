@@ -976,7 +976,16 @@ public class ProfileActionsView extends View {
         if (isApplying) return;
         // todo: add "set avatar" and "qr" buttons to my profile
         if (mode == MODE_MY_PROFILE) {
-            activeCount = actions.size();
+            int oldCount = activeCount;
+            activeCount = 0;
+            for (Action action : actions) {
+                if (!action.isDeleted && !action.isDeleting) {
+                    activeCount++;
+                }
+            }
+            if (oldCount != activeCount && radialGradient != null) {
+                createColorShader();
+            }
             invalidate();
             return;
         }
