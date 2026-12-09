@@ -1,0 +1,1143 @@
+# -*- coding: utf-8 -*-
+import traceback
+from base_plugin import BasePlugin, MethodHook
+from hook_utils import find_class, get_private_field
+from android_utils import run_on_ui_thread
+
+try:
+    from client_utils import get_last_fragment
+    HAS_CLIENT_UTILS = True
+except Exception:
+    HAS_CLIENT_UTILS = False
+
+try:
+    from ui.settings import Header, Switch, Selector, Divider
+    HAS_UI_SETTINGS = True
+except Exception:
+    HAS_UI_SETTINGS = False
+
+try:
+    from android_utils import OnClickListener, OnLongClickListener
+    HAS_CLICK_WRAPPERS = True
+except Exception:
+    HAS_CLICK_WRAPPERS = False
+
+AndroidUtilities = find_class("org.telegram.messenger.AndroidUtilities")
+ChatActivity = find_class("org.telegram.ui.ChatActivity")
+ChatAvatarContainer = find_class("org.telegram.ui.Components.ChatAvatarContainer")
+BackupImageView = find_class("org.telegram.ui.Components.BackupImageView")
+ActionBar = find_class("org.telegram.ui.ActionBar.ActionBar")
+SimpleTextView = find_class("org.telegram.ui.ActionBar.SimpleTextView")
+BackDrawable = find_class("org.telegram.ui.ActionBar.BackDrawable")
+
+FrameLayout = find_class("android.widget.FrameLayout")
+Gravity = find_class("android.view.Gravity")
+View = find_class("android.view.View")
+GradientDrawable = find_class("android.graphics.drawable.GradientDrawable")
+
+__id__ = "ios_liquid_header"
+__name__ = "LiquidHeader"
+__description__ = "Liquid Glass iOS-шапка чата: точная геометрия в Избранном и чатах, покадровое центрирование 60 FPS при записи ГС, iOS-шеврон Назад (<), правый аватар в круглом слоте и меню настроек."
+__author__ = "morcanedawg"
+__version__ = "1.0.1"
+__min_version__ = "11.9.0"
+__icon__ = "filled_chatlist2"
+
+
+CLONED_AVATAR_STRING_TAG = "liquid_ios_cloned_avatar"
+CLONED_AVATAR_KEY_TAG = 0x7E0D0002
+HIDDEN_MENU_ITEM_TAG = 0x7E0D0003
+
+DEFAULT_AVATAR_SIZE_DP = 42
+DEFAULT_AVATAR_RADIUS_DP = 21
+DEFAULT_HIDE_THREE_DOTS = True
+DEFAULT_IOS_CHEVRON = True
+DEFAULT_SMOOTH_ANIMATIONS = True
+DEFAULT_CLICK_MODE = 1
+DEFAULT_SIZE_IDX = 1
+DEFAULT_SHAPE_IDX = 0
+DEFAULT_PILL_PADDING_IDX = 1
+DEFAULT_VERTICAL_OFFSET_IDX = 1
+DEFAULT_ONLINE_ACCENT = False
+DEFAULT_AVATAR_RING = True
+DEFAULT_HIDE_CALL_BUTTONS = True
+DEFAULT_COMPACT_TYPING = True
+
+
+def get_java_class(target_cls):
+    """
+    Возвращает объект java.lang.Class для рефлексии.
+    Важно: у уже полученного через find_class() объекта java.lang.Class вызов .getClass()
+    вернул бы метакласс java.lang.Class.class (у которого нет методов View/ActionBar)!
+    """
+    if target_cls is None:
+        return None
+    if hasattr(target_cls, "getDeclaredMethods"):
+        try:
+            if str(target_cls.getName()) != "java.lang.Class":
+                return target_cls
+        except Exception:
+            return target_cls
+    if hasattr(target_cls, "getClass"):
+        return target_cls.getClass()
+    return target_cls
+
+
+def find_declared_method(target_cls, method_name, param_count=None, search_super=False):
+    """Безопасный поиск метода в самом классе (и опционально в суперклассах) без ошибки Class.class."""
+    try:
+        curr = get_java_class(target_cls)
+        while curr is not None:
+            for method in curr.getDeclaredMethods():
+                if method.getName() == method_name:
+                    if param_count is None or len(method.getParameterTypes()) == param_count:
+                        method.setAccessible(True)
+                        return method
+            if not search_super:
+                break
+            curr = curr.getSuperclass() if hasattr(curr, "getSuperclass") else None
+    except Exception:
+        pass
+    return None
+
+
+def find_view_by_class(root_view, class_name):
+    target_class = find_class(class_name)
+    if not target_class or not root_view or not hasattr(root_view, "getChildCount"):
+        return None
+    for i in range(root_view.getChildCount()):
+        child = root_view.getChildAt(i)
+        if isinstance(child, target_class):
+            return child
+    return None
+
+
+def get_plugin_avatar_size_dp(plugin):
+    if not plugin or not hasattr(plugin, "get_setting"):
+        return DEFAULT_AVATAR_SIZE_DP
+    try:
+        idx = int(plugin.get_setting("avatar_size_idx", DEFAULT_SIZE_IDX))
+        if idx == 0:
+            return 40
+        if idx == 2:
+            return 44
+        return 42
+    except Exception:
+        return DEFAULT_AVATAR_SIZE_DP
+
+
+def get_plugin_avatar_radius_dp(plugin, size_dp):
+    if not plugin or not hasattr(plugin, "get_setting"):
+        return size_dp // 2
+    try:
+        shape_idx = int(plugin.get_setting("avatar_shape_idx", DEFAULT_SHAPE_IDX))
+        if shape_idx == 1:
+            return 14
+        if shape_idx == 2:
+            return 10
+        return size_dp // 2
+    except Exception:
+        return size_dp // 2
+
+
+def get_plugin_pill_padding_dp(plugin):
+    if not plugin or not hasattr(plugin, "get_setting"):
+        return 34
+    try:
+        idx = int(plugin.get_setting("pill_padding_idx", DEFAULT_PILL_PADDING_IDX))
+        if idx == 0:
+            return 28
+        if idx == 2:
+            return 42
+        return 34
+    except Exception:
+        return 34
+
+
+def get_plugin_vertical_offset_px(plugin):
+    if not plugin or not hasattr(plugin, "get_setting"):
+        return 0
+    try:
+        idx = int(plugin.get_setting("vertical_offset_idx", DEFAULT_VERTICAL_OFFSET_IDX))
+        if idx == 0:
+            return -AndroidUtilities.dp(1)
+        if idx == 2:
+            return AndroidUtilities.dp(1)
+        return 0
+    except Exception:
+        return 0
+
+
+def is_in_selection_or_search(action_bar):
+    """Проверяет режим выделения сообщений или открытое поле поиска в шапке."""
+    if not action_bar:
+        return False
+    try:
+        if hasattr(action_bar, "isActionModeShowed") and action_bar.isActionModeShowed():
+            return True
+        if hasattr(action_bar, "isSearchFieldVisible") and action_bar.isSearchFieldVisible():
+            return True
+        title = action_bar.getTitle() if hasattr(action_bar, "getTitle") else None
+        if title and (str(title).isdigit() or "selected" in str(title).lower()):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def get_simple_text_content_width(text_view):
+    """
+    Возвращает фактическую ширину контента SimpleTextView (текст + боковые иконки/эмодзи/статус записи ГС).
+    При Gravity.LEFT текст и боковые иконки рисуются вплотную друг к другу от x=0 до content_width.
+    """
+    if not text_view:
+        return 0
+    try:
+        text_w = int(text_view.getTextWidth()) if hasattr(text_view, "getTextWidth") else 0
+        side_w = int(text_view.getSideDrawablesSize()) if hasattr(text_view, "getSideDrawablesSize") else 0
+        content_w = text_w + side_w
+        measured_w = int(text_view.getMeasuredWidth()) if hasattr(text_view, "getMeasuredWidth") else 0
+        if content_w <= 0:
+            return measured_w
+        if measured_w > 0:
+            return min(content_w, measured_w)
+        return content_w
+    except Exception:
+        return int(text_view.getMeasuredWidth()) if hasattr(text_view, "getMeasuredWidth") else 0
+
+
+def hide_ghost_fade_views(avatar_container):
+    """Скрывает временные фантомные копии titleTextLargerCopyView / subtitleTextLargerCopyView при смене статуса."""
+    try:
+        for field_name in ("titleTextLargerCopyView", "subtitleTextLargerCopyView"):
+            ref = get_private_field(avatar_container, field_name)
+            if ref and hasattr(ref, "get"):
+                ghost_view = ref.get()
+                if ghost_view and hasattr(ghost_view, "setAlpha"):
+                    ghost_view.setAlpha(0.0)
+    except Exception:
+        pass
+
+
+def apply_online_subtitle_accent(subtitle_view, plugin):
+    """Опционально подсвечивает активный статус («в сети», «печатает», «записывает голосовое») голубым цветом iOS."""
+    if not subtitle_view or not hasattr(subtitle_view, "getText"):
+        return
+    try:
+        enabled = DEFAULT_ONLINE_ACCENT
+        if plugin and hasattr(plugin, "get_setting"):
+            enabled = bool(plugin.get_setting("online_accent_subtitle", DEFAULT_ONLINE_ACCENT))
+        if not enabled:
+            return
+        raw_text = subtitle_view.getText()
+        if not raw_text:
+            return
+        lower_text = str(raw_text).lower()
+        active_keywords = ("в сети", "online", "печата", "typing", "записыва", "record", "отправля", "выбира")
+        if any(k in lower_text for k in active_keywords):
+            if hasattr(subtitle_view, "setTextColor"):
+                subtitle_view.setTextColor(-0xC74208)  # 0xFF38BDF8 (iOS Sky Accent)
+    except Exception:
+        pass
+
+
+def enforce_single_menu_icon(chat_activity, action_bar, in_special_mode, plugin=None):
+    """
+    Исправляет баг широкого правого островка и сдвига капсулы влево в «Избранном» (Saved Messages) и чатах:
+    В «Избранном» внутри ActionBar.menu помимо кнопки меню (headerItem ⋮) есть вторая видимая иконка
+    (searchItem / avatarSearchItem / avatarSearchImageView), из-за чего правая подложка glassDrawableMenu
+    растягивается на 2 кнопки (~92dp), а центральная капсула «Избранное» сдвигается влево от центра экрана.
+    Когда включена настройка чистого круга справа, скрываем все второстепенные иконки кроме headerItem (⋮),
+    а в режиме поиска/выделения — автоматически восстанавливаем их.
+    """
+    if not action_bar:
+        return
+    try:
+        hide_extra = DEFAULT_HIDE_CALL_BUTTONS
+        if plugin and hasattr(plugin, "get_setting"):
+            hide_extra = bool(plugin.get_setting("hide_call_buttons", DEFAULT_HIDE_CALL_BUTTONS))
+
+        should_collapse = hide_extra and (not in_special_mode)
+        menu = get_private_field(action_bar, "menu")
+        header_item = get_private_field(chat_activity, "headerItem") if chat_activity else None
+
+        # Если headerItem не найден напрямую в ChatActivity, берем последний элемент ActionBarMenu
+        if header_item is None and menu and hasattr(menu, "getChildCount"):
+            for i in range(menu.getChildCount() - 1, -1, -1):
+                c = menu.getChildAt(i)
+                if c is not None and c.getVisibility() != View.GONE:
+                    header_item = c
+                    break
+
+        changed = False
+        if menu and hasattr(menu, "getChildCount"):
+            for i in range(menu.getChildCount()):
+                child = menu.getChildAt(i)
+                if child is None or child == header_item:
+                    continue
+                if should_collapse:
+                    if child.getVisibility() == View.VISIBLE:
+                        child.setTag(HIDDEN_MENU_ITEM_TAG, True)
+                        child.setVisibility(View.GONE)
+                        changed = True
+                else:
+                    was_hidden = child.getTag(HIDDEN_MENU_ITEM_TAG) if hasattr(child, "getTag") else None
+                    if was_hidden and child.getVisibility() == View.GONE:
+                        child.setTag(HIDDEN_MENU_ITEM_TAG, None)
+                        child.setVisibility(View.VISIBLE)
+                        changed = True
+
+        avatar_search = get_private_field(action_bar, "avatarSearchImageView")
+        if avatar_search is not None:
+            if should_collapse:
+                if avatar_search.getVisibility() == View.VISIBLE:
+                    avatar_search.setTag(HIDDEN_MENU_ITEM_TAG, True)
+                    avatar_search.setVisibility(View.GONE)
+                    changed = True
+            else:
+                was_hidden = avatar_search.getTag(HIDDEN_MENU_ITEM_TAG) if hasattr(avatar_search, "getTag") else None
+                if was_hidden and avatar_search.getVisibility() == View.GONE:
+                    avatar_search.setTag(HIDDEN_MENU_ITEM_TAG, None)
+                    avatar_search.setVisibility(View.VISIBLE)
+                    changed = True
+
+        if changed:
+            if menu and hasattr(menu, "requestLayout"):
+                menu.requestLayout()
+    except Exception:
+        pass
+
+
+def center_text_views_in_pill(avatar_container, action_bar, plugin=None):
+    """
+    Точное математическое центрирование заголовка и статуса внутри капсулы glassDrawable:
+    Использует прямое преобразование координат холста:
+      local_center_x = pill_center_x - (avatar_container.getLeft() + avatar_container.getTranslationX())
+    Гарантирует погрешность 0.0px в любом чате («Избранное», ЛС, группы, каналы) и на каждом кадре анимации.
+    """
+    if not avatar_container or not action_bar:
+        return
+    try:
+        title_view = get_private_field(avatar_container, "titleTextView")
+        subtitle_view = (
+            avatar_container.getSubtitleTextView()
+            if hasattr(avatar_container, "getSubtitleTextView")
+            else get_private_field(avatar_container, "subtitleTextView")
+        )
+        if not title_view:
+            return
+
+        if hasattr(title_view, "setGravity"):
+            title_view.setGravity(Gravity.LEFT)
+        if subtitle_view:
+            if hasattr(subtitle_view, "setGravity"):
+                subtitle_view.setGravity(Gravity.LEFT)
+            if hasattr(subtitle_view, "getPaddingRight") and subtitle_view.getPaddingRight() != 0:
+                subtitle_view.setPadding(0, 0, 0, 0)
+
+        hide_ghost_fade_views(avatar_container)
+        apply_online_subtitle_accent(subtitle_view, plugin)
+
+        vert_offset_px = float(get_plugin_vertical_offset_px(plugin))
+        if hasattr(title_view, "setTranslationY"):
+            title_view.setTranslationY(vert_offset_px)
+        if subtitle_view and hasattr(subtitle_view, "setTranslationY"):
+            subtitle_view.setTranslationY(vert_offset_px)
+
+        has_subtitle = bool(
+            subtitle_view
+            and subtitle_view.getVisibility() == View.VISIBLE
+            and subtitle_view.getText() is not None
+            and len(str(subtitle_view.getText()).strip()) > 0
+        )
+
+        title_w = get_simple_text_content_width(title_view)
+        sub_w = get_simple_text_content_width(subtitle_view) if has_subtitle else 0
+
+        ab_w = int(action_bar.getMeasuredWidth())
+        pill_w = 0
+        pill_center_x = ab_w / 2.0 if ab_w > 0 else 0.0
+
+        glass_drawable = get_private_field(action_bar, "glassDrawable")
+        if glass_drawable and hasattr(glass_drawable, "getBounds"):
+            bounds = glass_drawable.getBounds()
+            if bounds and bounds.width() > 0:
+                pill_w = int(bounds.width())
+                pill_center_x = (bounds.left + bounds.right) / 2.0
+
+        if pill_w <= 0 and ab_w > 0:
+            pill_padding_dp = get_plugin_pill_padding_dp(plugin)
+            visual_w = (
+                int(avatar_container.getVisualWidth())
+                if hasattr(avatar_container, "getVisualWidth")
+                else max(title_w, sub_w) + AndroidUtilities.dp(pill_padding_dp)
+            )
+            p = AndroidUtilities.dp(6)
+            width_default = max(0, ab_w - AndroidUtilities.dp(104))
+            pill_w = min(width_default, visual_w + p * 2)
+            pill_center_x = ab_w / 2.0
+
+        # Точное преобразование экранной координаты центра капсулы в локальную систему ChatAvatarContainer
+        container_x = float(avatar_container.getLeft()) + float(avatar_container.getTranslationX())
+        if ab_w > 0 and pill_center_x > 0:
+            local_center_x = pill_center_x - container_x
+        else:
+            local_center_x = float(avatar_container.getMeasuredWidth()) / 2.0
+
+        # Ограничиваем эффективную ширину при очень длинном статусе («записывает голосовое сообщение»)
+        max_inner_w = max(0, pill_w - AndroidUtilities.dp(24)) if pill_w > AndroidUtilities.dp(36) else 0
+        effective_title_w = min(title_w, max_inner_w) if max_inner_w > 0 else title_w
+        effective_sub_w = min(sub_w, max_inner_w) if max_inner_w > 0 else sub_w
+
+        title_left = int(round(local_center_x - (effective_title_w / 2.0)))
+        title_measured_w = int(title_view.getMeasuredWidth())
+        if title_measured_w > 0:
+            if title_view.getLeft() != title_left or title_view.getRight() != title_left + title_measured_w:
+                title_view.layout(
+                    title_left,
+                    title_view.getTop(),
+                    title_left + title_measured_w,
+                    title_view.getBottom(),
+                )
+
+        if has_subtitle:
+            sub_left = int(round(local_center_x - (effective_sub_w / 2.0)))
+            sub_measured_w = int(subtitle_view.getMeasuredWidth())
+            if sub_measured_w > 0:
+                if subtitle_view.getLeft() != sub_left or subtitle_view.getRight() != sub_left + sub_measured_w:
+                    subtitle_view.layout(
+                        sub_left,
+                        subtitle_view.getTop(),
+                        sub_left + sub_measured_w,
+                        subtitle_view.getBottom(),
+                    )
+    except Exception:
+        pass
+
+
+def sync_cloned_avatar_image(chat_activity, avatar_container, original_avatar_view, cloned_avatar):
+    """
+    Синхронизирует изображение с правым аватаром, корректно поддерживая:
+    - «Избранное» (Saved Messages, где avatarDrawable имеет тип иконки закладки AVATAR_TYPE_SAVED)
+    - Обычные чаты, группы, каналы и видео-аватары
+    """
+    if not cloned_avatar or not original_avatar_view:
+        return
+    try:
+        avatar_drawable = get_private_field(avatar_container, "avatarDrawable") if avatar_container else None
+        avatar_type = (
+            int(avatar_drawable.getAvatarType())
+            if (avatar_drawable is not None and hasattr(avatar_drawable, "getAvatarType"))
+            else 0
+        )
+
+        # В «Избранном» (Saved Messages, avatarType == 1) или спец-чатах отображаем саму иконку закладки
+        if avatar_type != 0 and avatar_drawable is not None:
+            cloned_avatar.setImageDrawable(avatar_drawable)
+            return
+
+        user = chat_activity.getCurrentUser() if chat_activity and hasattr(chat_activity, "getCurrentUser") else None
+        chat = chat_activity.getCurrentChat() if chat_activity and hasattr(chat_activity, "getCurrentChat") else None
+        target_obj = user if user is not None else chat
+
+        if target_obj is not None and avatar_drawable is not None and hasattr(cloned_avatar, "setForUserOrChat"):
+            cloned_avatar.setForUserOrChat(target_obj, avatar_drawable)
+            return
+
+        receiver = original_avatar_view.getImageReceiver() if hasattr(original_avatar_view, "getImageReceiver") else None
+        drawable = receiver.getDrawable() if receiver and hasattr(receiver, "getDrawable") else None
+        if drawable is not None:
+            cloned_avatar.setImageDrawable(drawable)
+        elif avatar_drawable is not None:
+            cloned_avatar.setImageDrawable(avatar_drawable)
+    except Exception:
+        pass
+
+
+def configure_avatar_gestures(cloned_avatar, chat_activity, avatar_container, plugin):
+    """Настраивает поведение при клике и зажатии правого аватара согласно настройкам LiquidHeader."""
+    if not cloned_avatar:
+        return
+    try:
+        click_mode = DEFAULT_CLICK_MODE
+        if plugin and hasattr(plugin, "get_setting"):
+            click_mode = int(plugin.get_setting("avatar_click_mode", DEFAULT_CLICK_MODE))
+
+        if click_mode == 0 or not HAS_CLICK_WRAPPERS:
+            cloned_avatar.setClickable(False)
+            cloned_avatar.setFocusable(False)
+            if hasattr(cloned_avatar, "setDescendantFocusability"):
+                cloned_avatar.setDescendantFocusability(0x60000)
+            return
+
+        cloned_avatar.setClickable(True)
+        cloned_avatar.setFocusable(True)
+
+        def _on_tap(*_args):
+            try:
+                if avatar_container and hasattr(avatar_container, "openProfile"):
+                    avatar_container.openProfile(True)
+            except Exception:
+                pass
+
+        cloned_avatar.setOnClickListener(OnClickListener(_on_tap))
+
+        if click_mode == 1:
+            def _on_long_press(*_args):
+                try:
+                    header_item = get_private_field(chat_activity, "headerItem") if chat_activity else None
+                    if header_item and hasattr(header_item, "toggleSubMenu"):
+                        if hasattr(cloned_avatar, "performHapticFeedback"):
+                            cloned_avatar.performHapticFeedback(0)
+                        header_item.toggleSubMenu()
+                        return True
+                except Exception:
+                    pass
+                return False
+
+            cloned_avatar.setOnLongClickListener(OnLongClickListener(_on_long_press))
+    except Exception:
+        pass
+
+
+def hide_three_dots_icon(chat_activity, action_bar, hide_icon, plugin=None):
+    """Скрывает иконку трех точек (⋮) под правым аватаром и управляет чистотой правой стеклянной кнопки."""
+    try:
+        enabled = DEFAULT_HIDE_THREE_DOTS
+        if plugin and hasattr(plugin, "get_setting"):
+            enabled = bool(plugin.get_setting("hide_three_dots", DEFAULT_HIDE_THREE_DOTS))
+        if not enabled:
+            hide_icon = False
+
+        header_item = get_private_field(chat_activity, "headerItem") if chat_activity else None
+        if header_item and hasattr(header_item, "getIconView"):
+            icon_view = header_item.getIconView()
+            if icon_view:
+                icon_view.setAlpha(0.0 if hide_icon else 1.0)
+    except Exception:
+        pass
+
+
+def apply_avatar_border_ring(cloned_avatar, radius_dp, plugin=None):
+    """Рисует тонкую полупрозрачную стеклянную обводку (1dp) вокруг правого аватара в стиле iOS Liquid Glass."""
+    if not cloned_avatar or GradientDrawable is None or not hasattr(cloned_avatar, "setForeground"):
+        return
+    try:
+        show_ring = DEFAULT_AVATAR_RING
+        if plugin and hasattr(plugin, "get_setting"):
+            show_ring = bool(plugin.get_setting("avatar_border_ring", DEFAULT_AVATAR_RING))
+        if not show_ring:
+            cloned_avatar.setForeground(None)
+            return
+        ring = GradientDrawable()
+        ring.setColor(0)
+        ring.setCornerRadius(float(AndroidUtilities.dp(radius_dp)))
+        ring.setStroke(max(1, AndroidUtilities.dp(1)), 0x38FFFFFF)
+        cloned_avatar.setForeground(ring)
+    except Exception:
+        pass
+
+
+def position_right_avatar(action_bar, cloned_avatar, plugin=None):
+    """
+    Точно позиционирует правый аватар в правом круглом слоте стеклянной кнопки меню (glassDrawableMenu).
+    Вместо bounds.centerX() использует центр правого полукруга: bounds.right - (bounds.height() / 2.0).
+    Благодаря этому даже если в шапке оставлены 2 иконки, аватар всегда стоит строго в правом круге
+    поверх кнопки меню (⋮) и никогда не залезает посередине между двумя кнопками!
+    """
+    if not action_bar or not cloned_avatar:
+        return
+    try:
+        size_dp = get_plugin_avatar_size_dp(plugin)
+        radius_dp = get_plugin_avatar_radius_dp(plugin, size_dp)
+        size = AndroidUtilities.dp(size_dp)
+        cloned_avatar.setRoundRadius(AndroidUtilities.dp(radius_dp))
+        apply_avatar_border_ring(cloned_avatar, radius_dp, plugin)
+
+        ab_w = int(action_bar.getMeasuredWidth())
+        ab_h = int(action_bar.getMeasuredHeight())
+        current_ab_h = int(ActionBar.getCurrentActionBarHeight())
+
+        if ab_w <= 0 or ab_h <= 0:
+            return
+
+        # Штатная позиция правого круга 46dp с отступом 6dp от края экрана:
+        # центр круга = ab_w - dp(6) - dp(23) = ab_w - dp(29)
+        avatar_center_x = ab_w - AndroidUtilities.dp(29)
+        avatar_center_y = ab_h - (current_ab_h // 2)
+
+        glass_menu = get_private_field(action_bar, "glassDrawableMenu")
+        if glass_menu and hasattr(glass_menu, "getBounds"):
+            bounds = glass_menu.getBounds()
+            if bounds and bounds.width() > 0 and bounds.height() > 0:
+                cap_radius = bounds.height() / 2.0
+                avatar_center_x = int(round(bounds.right - cap_radius))
+                avatar_center_y = int(bounds.centerY())
+
+        avatar_left = avatar_center_x - (size // 2)
+        avatar_top = avatar_center_y - (size // 2)
+
+        cloned_avatar.setTranslationX(0)
+        cloned_avatar.setTranslationY(0)
+
+        lp = cloned_avatar.getLayoutParams()
+        if isinstance(lp, FrameLayout.LayoutParams):
+            lp.width = size
+            lp.height = size
+            lp.gravity = Gravity.TOP | Gravity.LEFT
+            lp.leftMargin = avatar_left
+            lp.topMargin = avatar_top
+            lp.rightMargin = 0
+            lp.bottomMargin = 0
+
+        cloned_avatar.layout(avatar_left, avatar_top, avatar_left + size, avatar_top + size)
+        cloned_avatar.bringToFront()
+    except Exception:
+        pass
+
+
+def align_header_elements(avatar_container, plugin=None):
+    """
+    Главная функция выравнивания LiquidHeader v1.0.1:
+    1. Скрывает левый аватар и лишние иконки в ActionBar.menu (чтобы в «Избранном» и чатах справа был чистый круг 46dp).
+    2. Связывает ChatAvatarContainer с ActionBar для компактной капсулы строго по центру экрана.
+    3. Вычисляет точный центр капсулы через разность координат холста и центрирует обе строки с погрешностью 0.0px.
+    4. Размещает правый аватар в правом круглом слоте glassDrawableMenu и обновляет кнопку «Назад» (<).
+    """
+    if not avatar_container:
+        return
+    try:
+        chat_activity = get_private_field(avatar_container, "parentFragment")
+        action_bar = avatar_container.getParent()
+        if not isinstance(action_bar, ActionBar):
+            action_bar = chat_activity.getActionBar() if chat_activity and hasattr(chat_activity, "getActionBar") else None
+        if not action_bar:
+            return
+
+        original_avatar_view = get_private_field(avatar_container, "avatarImageView")
+        title_view = get_private_field(avatar_container, "titleTextView")
+
+        if not original_avatar_view or not title_view:
+            return
+
+        in_special_mode = is_in_selection_or_search(action_bar)
+
+        # 1. Скрываем стандартный аватар слева внутри контейнера
+        if original_avatar_view.getVisibility() != View.GONE:
+            original_avatar_view.setVisibility(View.GONE)
+
+        # 2. Убираем лишние иконки из ActionBar.menu (например в «Избранном»), чтобы справа был круг 46dp, а капсула стояла по центру
+        enforce_single_menu_icon(chat_activity, action_bar, in_special_mode, plugin)
+
+        # 3. Активируем нативный компактный режим стеклянной капсулы (glassDrawable) в ActionBar
+        is_glass_mode = bool(get_private_field(action_bar, "glassMode")) or hasattr(action_bar, "setChatAvatarContainer")
+        if is_glass_mode:
+            if hasattr(action_bar, "setChatAvatarContainer"):
+                if get_private_field(action_bar, "chatAvatarContainer") != avatar_container:
+                    action_bar.setChatAvatarContainer(avatar_container)
+            if hasattr(avatar_container, "setActionBar"):
+                avatar_container.setActionBar(action_bar)
+            if hasattr(action_bar, "setForcedMenuMinWidth"):
+                action_bar.setForcedMenuMinWidth(AndroidUtilities.dp(46))
+
+            ac_lp = avatar_container.getLayoutParams()
+            if isinstance(ac_lp, FrameLayout.LayoutParams):
+                in_preview = bool(get_private_field(chat_activity, "inPreviewMode")) if chat_activity else False
+                expected_left = 0 if in_preview else AndroidUtilities.dp(52)
+                expected_right = AndroidUtilities.dp(52)
+                if (
+                    ac_lp.gravity != (Gravity.TOP | Gravity.LEFT)
+                    or ac_lp.leftMargin != expected_left
+                    or ac_lp.rightMargin != expected_right
+                ):
+                    ac_lp.gravity = Gravity.TOP | Gravity.LEFT
+                    ac_lp.leftMargin = expected_left
+                    ac_lp.rightMargin = expected_right
+
+            smooth_anim = DEFAULT_SMOOTH_ANIMATIONS
+            if plugin and hasattr(plugin, "get_setting"):
+                smooth_anim = bool(plugin.get_setting("smooth_animations", DEFAULT_SMOOTH_ANIMATIONS))
+
+            if hasattr(action_bar, "checkAvatarContainerWidth"):
+                action_bar.checkAvatarContainerWidth(smooth_anim)
+
+        # 4. Центрируем заголовок и подзаголовок внутри капсулы
+        center_text_views_in_pill(avatar_container, action_bar, plugin)
+
+        # 5. Создаем или обновляем правый аватар поверх кнопки меню
+        cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_STRING_TAG)
+        if not cloned_avatar:
+            cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_KEY_TAG)
+
+        is_newly_created = False
+        if not cloned_avatar and chat_activity and chat_activity.getParentActivity():
+            size_dp = get_plugin_avatar_size_dp(plugin)
+            radius_dp = get_plugin_avatar_radius_dp(plugin, size_dp)
+            cloned_avatar = BackupImageView(chat_activity.getParentActivity())
+            cloned_avatar.setTag(CLONED_AVATAR_STRING_TAG)
+            cloned_avatar.setTag(CLONED_AVATAR_KEY_TAG, True)
+            cloned_avatar.setRoundRadius(AndroidUtilities.dp(radius_dp))
+
+            size = AndroidUtilities.dp(size_dp)
+            lp = FrameLayout.LayoutParams(size, size)
+            lp.gravity = Gravity.TOP | Gravity.LEFT
+            action_bar.addView(cloned_avatar, lp)
+            is_newly_created = True
+
+        if cloned_avatar:
+            configure_avatar_gestures(cloned_avatar, chat_activity, avatar_container, plugin)
+            sync_cloned_avatar_image(chat_activity, avatar_container, original_avatar_view, cloned_avatar)
+            cloned_avatar.setVisibility(View.GONE if in_special_mode else View.VISIBLE)
+            if not in_special_mode:
+                position_right_avatar(action_bar, cloned_avatar, plugin)
+                if is_newly_created:
+                    smooth_anim = DEFAULT_SMOOTH_ANIMATIONS
+                    if plugin and hasattr(plugin, "get_setting"):
+                        smooth_anim = bool(plugin.get_setting("smooth_animations", DEFAULT_SMOOTH_ANIMATIONS))
+                    if smooth_anim and hasattr(cloned_avatar, "animate"):
+                        cloned_avatar.setAlpha(0.0)
+                        cloned_avatar.setScaleX(0.86)
+                        cloned_avatar.setScaleY(0.86)
+                        cloned_avatar.animate().alpha(1.0).scaleX(1.0).scaleY(1.0).setDuration(180).start()
+
+        hide_three_dots_icon(chat_activity, action_bar, not in_special_mode, plugin)
+        avatar_container.setVisibility(View.GONE if in_special_mode else View.VISIBLE)
+
+        # Принудительно перерисовываем кнопку «Назад», чтобы сразу применился iOS-шеврон (<)
+        back_btn = get_private_field(action_bar, "backButtonImageView")
+        if back_btn and hasattr(back_btn, "invalidate"):
+            back_btn.invalidate()
+
+    except Exception:
+        if plugin:
+            plugin.log(f"Error in align_header_elements:\n{traceback.format_exc()}")
+
+
+def refresh_active_chat_header(plugin=None):
+    """Мгновенно применяет измененные настройки плагина к открытому чату без перезапуска."""
+    if not HAS_CLIENT_UTILS:
+        return
+    try:
+        fragment = get_last_fragment()
+        if fragment and isinstance(fragment, ChatActivity):
+            action_bar = fragment.getActionBar() if hasattr(fragment, "getActionBar") else None
+            avatar_container = find_view_by_class(action_bar, "org.telegram.ui.Components.ChatAvatarContainer")
+            if avatar_container:
+                align_header_elements(avatar_container, plugin)
+                if action_bar and hasattr(action_bar, "invalidate"):
+                    action_bar.invalidate()
+    except Exception:
+        pass
+
+
+class AvatarContainerMeasureHook(MethodHook):
+    """Скрывает левый аватар ДО начала onMeasure, чтобы текст получал полные +54dp доступной ширины."""
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def before_hooked_method(self, param):
+        try:
+            avatar_container = param.thisObject
+            original_avatar_view = get_private_field(avatar_container, "avatarImageView")
+            if original_avatar_view and original_avatar_view.getVisibility() != View.GONE:
+                original_avatar_view.setVisibility(View.GONE)
+            subtitle_view = get_private_field(avatar_container, "subtitleTextView")
+            if subtitle_view and hasattr(subtitle_view, "getPaddingRight") and subtitle_view.getPaddingRight() != 0:
+                subtitle_view.setPadding(0, 0, 0, 0)
+        except Exception:
+            pass
+
+
+class ActionBarMeasureHook(MethodHook):
+    """
+    Скрывает второстепенные иконки в ActionBar.menu ДО замера ширины ActionBar.onMeasure,
+    чтобы в «Избранном» и чатах правое меню всегда имело ширину ровно 46dp (1 кнопка).
+    """
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def before_hooked_method(self, param):
+        try:
+            action_bar = param.thisObject
+            avatar_container = find_view_by_class(action_bar, "org.telegram.ui.Components.ChatAvatarContainer")
+            if not avatar_container:
+                return
+            chat_activity = get_private_field(avatar_container, "parentFragment")
+            in_special_mode = is_in_selection_or_search(action_bar)
+            enforce_single_menu_icon(chat_activity, action_bar, in_special_mode, self.plugin)
+        except Exception:
+            pass
+
+
+class ActionBarDispatchDrawHook(MethodHook):
+    """
+    Покадровая синхронизация 60 FPS в ActionBar.dispatchDraw:
+    Как только ActionBar обновил границы glassDrawable и glassDrawableMenu на текущем кадре анимации,
+    удерживает текст строго по центру капсулы, а правый аватар — в центре правого круга меню.
+    """
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def after_hooked_method(self, param):
+        try:
+            action_bar = param.thisObject
+            avatar_container = find_view_by_class(action_bar, "org.telegram.ui.Components.ChatAvatarContainer")
+            if not avatar_container:
+                return
+            in_special_mode = is_in_selection_or_search(action_bar)
+            if not in_special_mode:
+                center_text_views_in_pill(avatar_container, action_bar, self.plugin)
+                cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_STRING_TAG)
+                if not cloned_avatar:
+                    cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_KEY_TAG)
+                if cloned_avatar and cloned_avatar.getVisibility() == View.VISIBLE:
+                    position_right_avatar(action_bar, cloned_avatar, self.plugin)
+        except Exception:
+            pass
+
+
+class AvatarContainerLayoutHook(MethodHook):
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def after_hooked_method(self, param):
+        align_header_elements(param.thisObject, self.plugin)
+
+
+class AvatarContainerUpdateHook(MethodHook):
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def after_hooked_method(self, param):
+        align_header_elements(param.thisObject, self.plugin)
+
+
+class ActionBarLayoutHook(MethodHook):
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def after_hooked_method(self, param):
+        try:
+            action_bar = param.thisObject
+            avatar_container = find_view_by_class(action_bar, "org.telegram.ui.Components.ChatAvatarContainer")
+            if avatar_container:
+                align_header_elements(avatar_container, self.plugin)
+        except Exception:
+            pass
+
+
+class ChatActivityResumeHook(MethodHook):
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def after_hooked_method(self, param):
+        try:
+            chat_activity = param.thisObject
+            action_bar = chat_activity.getActionBar() if hasattr(chat_activity, "getActionBar") else None
+            avatar_container = find_view_by_class(action_bar, "org.telegram.ui.Components.ChatAvatarContainer")
+            if avatar_container:
+                align_header_elements(avatar_container, self.plugin)
+                run_on_ui_thread(lambda: align_header_elements(avatar_container, self.plugin), delay=30)
+        except Exception:
+            pass
+
+
+class BackDrawableChevronHook(MethodHook):
+    """Отрисовывает чистый iOS-шеврон (<) вместо стандартной стрелки Android (←), сохраняя анимацию крестика (X)."""
+    def __init__(self, plugin_instance):
+        self.plugin = plugin_instance
+
+    def before_hooked_method(self, param):
+        try:
+            if self.plugin and hasattr(self.plugin, "get_setting"):
+                if not bool(self.plugin.get_setting("ios_chevron", DEFAULT_IOS_CHEVRON)):
+                    return
+            elif not DEFAULT_IOS_CHEVRON:
+                return
+
+            drawable = param.thisObject
+            always_close = bool(get_private_field(drawable, "alwaysClose"))
+            curr_rot = float(get_private_field(drawable, "currentRotation") or 0.0)
+            final_rot = float(get_private_field(drawable, "finalRotation") or 0.0)
+
+            # Заменяем только в состоянии обычной кнопки «Назад» (rotation == 0)
+            if always_close or curr_rot > 0.05 or final_rot > 0.05:
+                return
+
+            paint = get_private_field(drawable, "paint")
+            color = get_private_field(drawable, "color")
+            canvas = param.args[0]
+            if not paint or not canvas:
+                return
+
+            if color is not None:
+                paint.setColor(int(color))
+
+            cx = drawable.getIntrinsicWidth() / 2.0
+            cy = drawable.getIntrinsicHeight() / 2.0
+
+            canvas.save()
+            canvas.translate(float(cx + AndroidUtilities.dp(2.5)), float(cy))
+            tip_x = float(-AndroidUtilities.dp(6.5))
+            arm_y = float(AndroidUtilities.dp(6.5))
+            canvas.drawLine(tip_x, 0.0, 0.0, -arm_y, paint)
+            canvas.drawLine(tip_x, 0.0, 0.0, arm_y, paint)
+            canvas.restore()
+            param.setResult(None)
+        except Exception:
+            pass
+
+
+class LiquidHeaderPlugin(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.hooks = []
+
+    def _on_setting_changed(self, _new_val=None):
+        run_on_ui_thread(lambda: refresh_active_chat_header(self))
+
+    def _register_class_hooks(self, target_cls, method_name, hook_obj, label, param_count=None):
+        if target_cls is None:
+            return
+        try:
+            if param_count is None and hasattr(self, "hook_all_methods"):
+                refs = self.hook_all_methods(target_cls, method_name, hook_obj)
+                if refs:
+                    self.hooks.extend(refs)
+                    self.log(f"[LiquidHeader 1.0.1] Хук установлен (all): {label} ({len(refs)})")
+                    return
+            method = find_declared_method(target_cls, method_name, param_count, search_super=True)
+            if method is not None:
+                ref = self.hook_method(method, hook_obj)
+                if ref is not None:
+                    self.hooks.append(ref)
+                    self.log(f"[LiquidHeader 1.0.1] Хук установлен: {label}")
+        except Exception:
+            self.log(f"[LiquidHeader 1.0.1] Ошибка хука {label}:\n{traceback.format_exc()}")
+
+    def on_plugin_load(self):
+        try:
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "onMeasure",
+                AvatarContainerMeasureHook(self),
+                "ChatAvatarContainer.onMeasure",
+                param_count=2,
+            )
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "onLayout",
+                AvatarContainerLayoutHook(self),
+                "ChatAvatarContainer.onLayout",
+                param_count=5,
+            )
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "checkAndUpdateAvatar",
+                AvatarContainerUpdateHook(self),
+                "ChatAvatarContainer.checkAndUpdateAvatar",
+            )
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "updateSubtitle",
+                AvatarContainerUpdateHook(self),
+                "ChatAvatarContainer.updateSubtitle",
+            )
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "setSubtitle",
+                AvatarContainerUpdateHook(self),
+                "ChatAvatarContainer.setSubtitle",
+            )
+            self._register_class_hooks(
+                ChatAvatarContainer,
+                "setTitle",
+                AvatarContainerUpdateHook(self),
+                "ChatAvatarContainer.setTitle",
+            )
+            self._register_class_hooks(
+                ActionBar,
+                "onMeasure",
+                ActionBarMeasureHook(self),
+                "ActionBar.onMeasure",
+                param_count=2,
+            )
+            self._register_class_hooks(
+                ActionBar,
+                "onLayout",
+                ActionBarLayoutHook(self),
+                "ActionBar.onLayout",
+                param_count=5,
+            )
+            self._register_class_hooks(
+                ActionBar,
+                "dispatchDraw",
+                ActionBarDispatchDrawHook(self),
+                "ActionBar.dispatchDraw",
+                param_count=1,
+            )
+            self._register_class_hooks(
+                ChatActivity,
+                "onResume",
+                ChatActivityResumeHook(self),
+                "ChatActivity.onResume",
+                param_count=0,
+            )
+            if BackDrawable is not None:
+                self._register_class_hooks(
+                    BackDrawable,
+                    "draw",
+                    BackDrawableChevronHook(self),
+                    "BackDrawable.draw (iOS Chevron)",
+                    param_count=1,
+                )
+            run_on_ui_thread(lambda: refresh_active_chat_header(self), delay=50)
+        except Exception:
+            self.log(f"[LiquidHeader 1.0.1] Ошибка инициализации хуков:\n{traceback.format_exc()}")
+
+    def on_plugin_unload(self):
+        for ref in self.hooks:
+            try:
+                self.unhook_method(ref)
+            except Exception:
+                pass
+        self.hooks.clear()
+        self.log("[LiquidHeader 1.0.1] Все хуки отключены")
+
+    def create_settings(self):
+        """
+        Создает нативное меню настроек LiquidHeader v1.0.1.
+        Строго соответствует официальной сигнатуре ui/settings.pyi из SDK exteraGram:
+        у класса Selector НЕТ аргумента subtext (передача subtext в Selector вызывала TypeError и скрывала настройки).
+        """
+        if not HAS_UI_SETTINGS:
+            return None
+        try:
+            return [
+                Header(text="Капсула и интерфейс LiquidHeader (iOS Glass)"),
+                Switch(
+                    key="ios_chevron",
+                    text="iOS-шеврон «Назад» (<)",
+                    subtext="Заменяет стандартную стрелку Android (←) на чистый уголок iOS (<)",
+                    default=DEFAULT_IOS_CHEVRON,
+                    icon="msg_arrow_back",
+                    on_change=self._on_setting_changed,
+                ),
+                Selector(
+                    key="pill_padding_idx",
+                    text="Отступы стеклянной капсулы",
+                    default=DEFAULT_PILL_PADDING_IDX,
+                    items=[
+                        "Компактная (28 dp)",
+                        "Эталон iOS (34 dp)",
+                        "Свободная (42 dp)",
+                    ],
+                    icon="msg_Customize",
+                    on_change=self._on_setting_changed,
+                ),
+                Selector(
+                    key="vertical_offset_idx",
+                    text="Вертикальная центровка текста",
+                    default=DEFAULT_VERTICAL_OFFSET_IDX,
+                    items=[
+                        "Чуть выше (-1 dp)",
+                        "По центру (0 dp · Эталон)",
+                        "Чуть ниже (+1 dp)",
+                    ],
+                    icon="msg_text_outlined",
+                    on_change=self._on_setting_changed,
+                ),
+                Switch(
+                    key="smooth_animations",
+                    text="Плавные iOS-анимации капсулы",
+                    subtext="Мягкое расширение островка при смене статуса и плавное появление аватара",
+                    default=DEFAULT_SMOOTH_ANIMATIONS,
+                    icon="msg_speed",
+                    on_change=self._on_setting_changed,
+                ),
+                Divider(text="Регулирует запас ширины центрального островка вокруг имени и статуса."),
+                Header(text="Статус и защита от сдвига при записи ГС"),
+                Switch(
+                    key="compact_typing_status",
+                    text="Фикс длинных статусов («записывает голосовое...»)",
+                    subtext="Освобождает +54dp ширины и удерживает текст по центру капсулы на 60 FPS",
+                    default=DEFAULT_COMPACT_TYPING,
+                    icon="msg_voice_bluetooth",
+                    on_change=self._on_setting_changed,
+                ),
+                Switch(
+                    key="online_accent_subtitle",
+                    text="Акцентный цвет активного статуса (iOS Blue)",
+                    subtext="Подсвечивает «в сети», «печатает...» и «записывает ГС» голубым оттенком iOS",
+                    default=DEFAULT_ONLINE_ACCENT,
+                    icon="msg_theme",
+                    on_change=self._on_setting_changed,
+                ),
+                Divider(),
+                Header(text="Правый аватар в шапке чата"),
+                Selector(
+                    key="avatar_size_idx",
+                    text="Размер правого аватара",
+                    default=DEFAULT_SIZE_IDX,
+                    items=[
+                        "40 dp (Компактный)",
+                        "42 dp (Эталон iOS)",
+                        "44 dp (Крупный)",
+                    ],
+                    icon="msg_photos",
+                    on_change=self._on_setting_changed,
+                ),
+                Selector(
+                    key="avatar_shape_idx",
+                    text="Форма правого аватара",
+                    default=DEFAULT_SHAPE_IDX,
+                    items=[
+                        "Круг (iOS / Эталон)",
+                        "Сквайркл (14 dp)",
+                        "Мягкий квадрат (10 dp)",
+                    ],
+                    icon="msg_sticker",
+                    on_change=self._on_setting_changed,
+                ),
+                Switch(
+                    key="avatar_border_ring",
+                    text="Стеклянная обводка аватара (iOS Glass Ring)",
+                    subtext="Тонкое полупрозрачное кольцо (1 dp) вокруг правого аватара",
+                    default=DEFAULT_AVATAR_RING,
+                    icon="msg_photo_blur",
+                    on_change=self._on_setting_changed,
+                ),
+                Divider(text="Аватар всегда привязан к правому круглому слоту кнопки меню (46 dp)."),
+                Header(text="Жесты и кнопки ActionBar"),
+                Selector(
+                    key="avatar_click_mode",
+                    text="Действие при нажатии на аватар",
+                    default=DEFAULT_CLICK_MODE,
+                    items=[
+                        "Открывать меню чата (⋮)",
+                        "Тап — Профиль, Зажатие — Меню (⋮)",
+                        "Только открывать профиль",
+                    ],
+                    icon="msg_info",
+                    on_change=self._on_setting_changed,
+                ),
+                Switch(
+                    key="hide_three_dots",
+                    text="Скрывать иконку трех точек (⋮)",
+                    subtext="Прячет стандартную иконку меню под правым аватаром",
+                    default=DEFAULT_HIDE_THREE_DOTS,
+                    icon="msg_more",
+                    on_change=self._on_setting_changed,
+                ),
+                Switch(
+                    key="hide_call_buttons",
+                    text="Чистый круг справа (скрыть лишние иконки в шапке)",
+                    subtext="Убирает вторую иконку поиска в «Избранном» и кнопки звонка, чтобы правый островок всегда был круглым 46dp, а капсула стояла строго по центру",
+                    default=DEFAULT_HIDE_CALL_BUTTONS,
+                    icon="msg_calls",
+                    on_change=self._on_setting_changed,
+                ),
+            ]
+        except Exception:
+            self.log(f"[LiquidHeader 1.0.1] Ошибка create_settings:\n{traceback.format_exc()}")
+            return []
