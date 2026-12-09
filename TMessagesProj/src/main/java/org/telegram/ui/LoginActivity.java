@@ -3158,8 +3158,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
             ConnectionsManager connectionsManager = ConnectionsManager.getInstance(currentAccount);
-            // Refresh Android's active network state immediately before login.
+            // Match upstream ExteraGram: reset stale transport state before starting login.
             // This does not send an additional auth/SMS request.
+            connectionsManager.cleanup(false);
             connectionsManager.checkConnection();
             int connectionStateBeforeRequest = connectionsManager.getConnectionState();
             FileLog.d("KuroGram login: starting sendCode, apiId=" + BuildVars.getExteraAppId()
