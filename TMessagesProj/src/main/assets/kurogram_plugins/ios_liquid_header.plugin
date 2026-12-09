@@ -50,7 +50,7 @@ HIDDEN_MENU_ITEM_TAG = 0x7E0D0003
 
 DEFAULT_AVATAR_SIZE_DP = 42
 DEFAULT_AVATAR_RADIUS_DP = 21
-DEFAULT_HIDE_THREE_DOTS = True
+DEFAULT_HIDE_THREE_DOTS = False
 DEFAULT_IOS_CHEVRON = True
 DEFAULT_SMOOTH_ANIMATIONS = True
 DEFAULT_CLICK_MODE = 1
@@ -501,14 +501,8 @@ def configure_avatar_gestures(cloned_avatar, chat_activity, avatar_container, pl
 
 
 def hide_three_dots_icon(chat_activity, action_bar, hide_icon, plugin=None):
-    """Скрывает иконку трех точек (⋮) под правым аватаром и управляет чистотой правой стеклянной кнопки."""
+    """Показывает штатную кнопку меню чата (⋮) в правом слоте шапки."""
     try:
-        enabled = DEFAULT_HIDE_THREE_DOTS
-        if plugin and hasattr(plugin, "get_setting"):
-            enabled = bool(plugin.get_setting("hide_three_dots", DEFAULT_HIDE_THREE_DOTS))
-        if not enabled:
-            hide_icon = False
-
         header_item = get_private_field(chat_activity, "headerItem") if chat_activity else None
         if header_item and hasattr(header_item, "getIconView"):
             icon_view = header_item.getIconView()
@@ -664,43 +658,14 @@ def align_header_elements(avatar_container, plugin=None):
         # 4. Центрируем заголовок и подзаголовок внутри капсулы
         center_text_views_in_pill(avatar_container, action_bar, plugin)
 
-        # 5. Создаем или обновляем правый аватар поверх кнопки меню
+        # 5. Оставляем штатную кнопку меню чата (⋮) справа.
+        # Удаляем из видимости клон аватара, если он остался от предыдущей версии плагина.
         cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_STRING_TAG)
         if not cloned_avatar:
             cloned_avatar = action_bar.findViewWithTag(CLONED_AVATAR_KEY_TAG)
-
-        is_newly_created = False
-        if not cloned_avatar and chat_activity and chat_activity.getParentActivity():
-            size_dp = get_plugin_avatar_size_dp(plugin)
-            radius_dp = get_plugin_avatar_radius_dp(plugin, size_dp)
-            cloned_avatar = BackupImageView(chat_activity.getParentActivity())
-            cloned_avatar.setTag(CLONED_AVATAR_STRING_TAG)
-            cloned_avatar.setTag(CLONED_AVATAR_KEY_TAG, True)
-            cloned_avatar.setRoundRadius(AndroidUtilities.dp(radius_dp))
-
-            size = AndroidUtilities.dp(size_dp)
-            lp = FrameLayout.LayoutParams(size, size)
-            lp.gravity = Gravity.TOP | Gravity.LEFT
-            action_bar.addView(cloned_avatar, lp)
-            is_newly_created = True
-
         if cloned_avatar:
-            configure_avatar_gestures(cloned_avatar, chat_activity, avatar_container, plugin)
-            sync_cloned_avatar_image(chat_activity, avatar_container, original_avatar_view, cloned_avatar)
-            cloned_avatar.setVisibility(View.GONE if in_special_mode else View.VISIBLE)
-            if not in_special_mode:
-                position_right_avatar(action_bar, cloned_avatar, plugin)
-                if is_newly_created:
-                    smooth_anim = DEFAULT_SMOOTH_ANIMATIONS
-                    if plugin and hasattr(plugin, "get_setting"):
-                        smooth_anim = bool(plugin.get_setting("smooth_animations", DEFAULT_SMOOTH_ANIMATIONS))
-                    if smooth_anim and hasattr(cloned_avatar, "animate"):
-                        cloned_avatar.setAlpha(0.0)
-                        cloned_avatar.setScaleX(0.86)
-                        cloned_avatar.setScaleY(0.86)
-                        cloned_avatar.animate().alpha(1.0).scaleX(1.0).scaleY(1.0).setDuration(180).start()
-
-        hide_three_dots_icon(chat_activity, action_bar, not in_special_mode, plugin)
+            cloned_avatar.setVisibility(View.GONE)
+        hide_three_dots_icon(chat_activity, action_bar, False, plugin)
         avatar_container.setVisibility(View.GONE if in_special_mode else View.VISIBLE)
 
         # Принудительно перерисовываем кнопку «Назад», чтобы сразу применился iOS-шеврон (<)
