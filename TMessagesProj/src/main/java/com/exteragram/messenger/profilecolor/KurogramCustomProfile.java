@@ -3,6 +3,14 @@ package com.exteragram.messenger.profilecolor;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.widget.Toast;
+
+import org.telegram.messenger.FileLog;
+import org.telegram.ui.ActionBar.BaseFragment;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.util.Map;
 
 import org.telegram.messenger.ApplicationLoader;
 
@@ -28,20 +36,42 @@ public final class KurogramCustomProfile {
         prefs(account).edit().remove(KEY_ACCENT).apply();
     }
 
-    public static void showEditor(Context context, int account, Runnable onChanged) {
-        final String[] options = {"Ocean blue", "Violet", "Emerald", "Sunset", "Reset"};
-        final int[] colors = {0xFF38A5E8, 0xFF9874E8, 0xFF36A879, 0xFFE88755};
-        new android.app.AlertDialog.Builder(context)
-            .setTitle("Оформить профиль")
-            .setItems(options, (dialog, which) -> {
-                if (which == options.length - 1) {
-                    reset(account);
-                } else {
-                    setAccent(account, colors[which]);
-                }
-                if (onChanged != null) onChanged.run();
-            })
-            .setNegativeButton("Отмена", null)
-            .show();
+    public static void showEditor(BaseFragment fragment, int account, Runnable onChanged) {
+        if (fragment == null || fragment.getContext() == null) {
+            return;
+        }
+        try {
+            Class<?> controllerClass = Class.forName(
+                    "com.exteragram.messenger.plugins.PluginsController");
+            Object controller = controllerClass.getMethod("getInstance").invoke(null);
+            Object pluginsObject = controllerClass.getMethod("getPlugins").invoke(controller);
+            Object plugin = ((Map<?, ?>) pluginsObject).get("custom_profile");
+            if (plugin == null || !Boolean.TRUE.equals(
+                    plugin.getClass().getMethod("isEnabled").invoke(plugin))) {
+                Toast.makeText(fragment.getContext(),
+                        "Включите плагин Custom Profile в разделе «Плагины».",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            Class<?> settingsClass = Class.forName(
+                    "com.exteragram.messenger.plugins.ui.PluginSettingsActivity");
+            Constructor<?> constructor = settingsClass.getConstructor(plugin.getClass());
+            BaseFragment settingsFragment = (BaseFragment) constructor.newInstance(plugin);
+            fragment.presentFragment(settingsFragment);
+
+            Object settings = controllerClass.getMethod(
+                    "getPluginSettingsList", String.class).invoke(controller, "custom_profile");
+            if (settings == null) {
+                Method loadSettings = controllerClass.getMethod(
+                        "loadPluginSettings", String.class);
+                loadSettings.invoke(controller, "custom_profile");
+            }
+        } catch (Throwable e) {
+            FileLog.e("[Custom Profile] Не удалось открыть редактор плагина", e);
+            Toast.makeText(fragment.getContext(),
+                    "Не удалось открыть редактор Custom Profile. Проверьте, что плагин установлен и включён.",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 }
