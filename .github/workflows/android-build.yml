@@ -94,4 +94,5 @@ jobs:
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7
-          
+
+# Build the integrated KuroGram UI changes on main.
