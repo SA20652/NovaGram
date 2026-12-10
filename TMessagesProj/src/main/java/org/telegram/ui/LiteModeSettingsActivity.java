@@ -77,6 +77,7 @@ import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassEngine;
 
 import java.util.ArrayList;
+import java.util.Map;
 
 public class LiteModeSettingsActivity extends BaseFragment {
 
@@ -163,6 +164,11 @@ public class LiteModeSettingsActivity extends BaseFragment {
                     updateValues();
                     updateInfo();
                     ((TextCell) view).setChecked(LiteMode.isPowerSaverFollowSystem());
+                } else if (item.type == SWITCH_TYPE_PLUGIN_TEXT_ANIMATION || item.type == SWITCH_TYPE_PLUGIN_IOS_HEADER) {
+                    String pluginId = item.type == SWITCH_TYPE_PLUGIN_TEXT_ANIMATION ? "text_animation" : "ios_liquid_header";
+                    boolean enabled = isIntegratedPluginEnabled(pluginId);
+                    setIntegratedPluginEnabled(pluginId, !enabled);
+                    ((TextCell) view).setChecked(!enabled);
                 }
             }
             GlassEngine.getCurrentGlassSettings();
@@ -309,6 +315,12 @@ public class LiteModeSettingsActivity extends BaseFragment {
         items.add(Item.asSwitch(LocaleController.getString(R.string.LiteSmoothTransitions), SWITCH_TYPE_SMOOTH_TRANSITIONS));
         items.add(Item.asInfo(LocaleController.getString("LiteSmoothTransitionsInfo")));
 
+        items.add(Item.asInfo(""));
+        items.add(Item.asHeader("Интеграции Kurogram"));
+        items.add(Item.asSwitch("Анимация текста", SWITCH_TYPE_PLUGIN_TEXT_ANIMATION));
+        items.add(Item.asSwitch("Liquid Header", SWITCH_TYPE_PLUGIN_IOS_HEADER));
+        items.add(Item.asInfo("Встроенные плагины управляются здесь и скрыты из общего списка плагинов."));
+
         adapter.setItems(oldItems, items);
     }
 
@@ -345,6 +357,10 @@ public class LiteModeSettingsActivity extends BaseFragment {
                     ((TextCell) child).setChecked(MessagesController.getGlobalMainSettings().getBoolean("view_animations", true));
                 } else if (item.type == SWITCH_TYPE_FOLLOW_SYSTEM) {
                     ((TextCell) child).setChecked(LiteMode.isPowerSaverFollowSystem());
+                } else if (item.type == SWITCH_TYPE_PLUGIN_TEXT_ANIMATION) {
+                    ((TextCell) child).setChecked(isIntegratedPluginEnabled("text_animation"));
+                } else if (item.type == SWITCH_TYPE_PLUGIN_IOS_HEADER) {
+                    ((TextCell) child).setChecked(isIntegratedPluginEnabled("ios_liquid_header"));
                 }
             }
         }
@@ -364,6 +380,31 @@ public class LiteModeSettingsActivity extends BaseFragment {
 
     public static final int SWITCH_TYPE_SMOOTH_TRANSITIONS = 1;
     public static final int SWITCH_TYPE_FOLLOW_SYSTEM = 2;
+    public static final int SWITCH_TYPE_PLUGIN_TEXT_ANIMATION = 3;
+    public static final int SWITCH_TYPE_PLUGIN_IOS_HEADER = 4;
+
+    private boolean isIntegratedPluginEnabled(String pluginId) {
+        try {
+            Class<?> controllerClass = Class.forName("com.exteragram.messenger.plugins.PluginsController");
+            Object controller = controllerClass.getMethod("getInstance").invoke(null);
+            Object plugins = controllerClass.getMethod("getPlugins").invoke(controller);
+            Object plugin = ((Map<?, ?>) plugins).get(pluginId);
+            return plugin != null && (Boolean) plugin.getClass().getMethod("isEnabled").invoke(plugin);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void setIntegratedPluginEnabled(String pluginId, boolean enabled) {
+        try {
+            Class<?> controllerClass = Class.forName("com.exteragram.messenger.plugins.PluginsController");
+            Object controller = controllerClass.getMethod("getInstance").invoke(null);
+            controllerClass.getMethod("setPluginEnabled", String.class, boolean.class, Utilities.Callback.class)
+                .invoke(controller, pluginId, enabled, null);
+        } catch (Throwable error) {
+            FileLog.e("Unable to toggle integrated plugin " + pluginId, error);
+        }
+    }
 
     private class Adapter extends AdapterWithDiffUtils {
 
