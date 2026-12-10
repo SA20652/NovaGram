@@ -13047,9 +13047,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 updateEditColorIcon();
                 if (myProfile) {
-                    otherItem.addSubItem(kuro_custom_profile, R.drawable.menu_profile_colors, "Оформить профиль");
-                }
-                if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
